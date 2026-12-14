@@ -44,7 +44,7 @@ class CMB2_Options {
 class CMB2_Option {
 
 	/**
-	 * Options array
+	 * Options array, unslashed except in the temp data store.
 	 *
 	 * @var array
 	 */
@@ -173,7 +173,7 @@ class CMB2_Option {
 	 * @since  1.0.1
 	 *
 	 * @param string $field_id Option array field key.
-	 * @param mixed  $value    Value to update data with.
+	 * @param mixed  $value    Slashed value to update data with.
 	 * @param bool   $resave   Whether to re-save the data.
 	 * @param bool   $single   Whether data should not be an array.
 	 *
@@ -183,6 +183,9 @@ class CMB2_Option {
 		$this->get_options();
 
 		if ( true !== $field_id ) {
+			// The temp data store hands sanitized values back slashed.
+			$value = '' === $this->key ? $value : wp_unslash( $value );
+
 			if ( ! $single ) {
 				// If multiple, add to array.
 				$this->options[ $field_id ][] = $value;
@@ -208,16 +211,24 @@ class CMB2_Option {
 	 * @uses   apply_filters() Calls 'cmb2_override_option_save_{$this->key}' hook
 	 * to allow overwriting the option value to be stored.
 	 *
-	 * @param array $options Optional options to override.
+	 * @param array $options Optional slashed options to override.
 	 *
 	 * @return bool           Success/Failure
 	 */
 	public function set( $options = [] ): bool {
 		if ( ! empty( $options ) || empty( $this->key ) ) {
-			$this->options = $options;
+			$this->options = wp_unslash( $options );
 		}
 
-		$this->options = wp_unslash( \apply_filters( "cmb2_options_set_{$this->key}", $this->options, $this ) ); // get rid of those evil magic quotes.
+		/**
+		 * Filters the options before they are saved.
+		 *
+		 * The dynamic portion of the hook name, $this->key, refers to the option key.
+		 *
+		 * @param array       $options    Unslashed options to save.
+		 * @param CMB2_Option $cmb_option This object.
+		 */
+		$this->options = apply_filters( "cmb2_options_set_{$this->key}", $this->options, $this );
 
 		if ( empty( $this->key ) ) {
 			return false;
@@ -248,7 +259,7 @@ class CMB2_Option {
 			$this->options,
 			! ( ! $autoload || 'no' === $autoload )
 		) ) {
-			$this->options = wp_unslash( get_option( $this->key ) );
+			$this->options = get_option( $this->key );
 		}
 		// What is stored is the source of truth again.
 		$this->skip_database_reads = false;

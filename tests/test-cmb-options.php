@@ -15,6 +15,8 @@ require_once( 'cmb-tests-base.php' );
  */
 class Test_CMB2_Options extends CMB2TestCase {
 
+	public const BACKSLASH_OPTION = 'cmb_backslash_option';
+
 	// Options-specific test properties
 	protected $option_metabox_array;
 	protected $options_cmb;
@@ -265,6 +267,96 @@ class Test_CMB2_Options extends CMB2TestCase {
 		restore_current_blog();
 
 		$this->assertSame( array( 'my_name' => 'Justin' ), $opts->get_options() );
+	}
+
+	/**
+	 * @link https://github.com/lipemat/CMB2/issues/16
+	 */
+	public function test_update_keeps_sibling_backslashes(): void {
+		update_option( self::BACKSLASH_OPTION, array( 'path' => 'D:\\keep\\me' ) );
+
+		cmb2_options( self::BACKSLASH_OPTION )->update( 'my_name', 'Justin', true );
+
+		$this->assertSame( array(
+			'path'    => 'D:\\keep\\me',
+			'my_name' => 'Justin',
+		), get_option( self::BACKSLASH_OPTION ) );
+	}
+
+	public function test_update_option_keeps_sibling_backslashes(): void {
+		update_option( self::BACKSLASH_OPTION, array( 'path' => 'D:\\keep\\me' ) );
+
+		cmb2_update_option( self::BACKSLASH_OPTION, 'my_name', 'Justin' );
+
+		$this->assertSame( array(
+			'path'    => 'D:\\keep\\me',
+			'my_name' => 'Justin',
+		), get_option( self::BACKSLASH_OPTION ) );
+	}
+
+	public function test_update_stores_value_unslashed(): void {
+		cmb2_options( self::BACKSLASH_OPTION )->update( 'path', wp_slash( 'C:\\dir\\file' ), true );
+
+		$this->assertSame( array( 'path' => 'C:\\dir\\file' ), get_option( self::BACKSLASH_OPTION ) );
+	}
+
+	public function test_append_keeps_existing_entry_backslashes(): void {
+		update_option( self::BACKSLASH_OPTION, array( 'paths' => array( 'C:\\one' ) ) );
+
+		cmb2_options( self::BACKSLASH_OPTION )->update( 'paths', wp_slash( 'D:\\two' ), true, false );
+
+		$this->assertSame( array( 'paths' => array( 'C:\\one', 'D:\\two' ) ), get_option( self::BACKSLASH_OPTION ) );
+	}
+
+	public function test_remove_keeps_sibling_backslashes(): void {
+		update_option( self::BACKSLASH_OPTION, array(
+			'my_name' => 'Justin',
+			'path'    => 'D:\\keep\\me',
+		) );
+
+		$remaining = cmb2_options( self::BACKSLASH_OPTION )->remove( 'my_name', true );
+
+		$this->assertSame( array( 'path' => 'D:\\keep\\me' ), $remaining, 'The returned options must keep their backslashes.' );
+		$this->assertSame( array( 'path' => 'D:\\keep\\me' ), get_option( self::BACKSLASH_OPTION ), 'The stored options must keep their backslashes.' );
+	}
+
+	public function test_save_fields_keeps_unsubmitted_sibling_backslashes(): void {
+		update_option( self::BACKSLASH_OPTION, array( 'my_name' => 'D:\\keep\\me' ) );
+
+		$this->options_cmb->save_fields( self::BACKSLASH_OPTION, 'options-page', wp_slash( array( 'bg_color' => '#000000' ) ) );
+
+		$this->assertSame( array(
+			'my_name'  => 'D:\\keep\\me',
+			'bg_color' => '#000000',
+		), get_option( self::BACKSLASH_OPTION ) );
+	}
+
+	public function test_set_filter_receives_unslashed_values(): void {
+		update_option( self::BACKSLASH_OPTION, array( 'path' => 'D:\\keep\\me' ) );
+		$received = array();
+		add_filter( 'cmb2_options_set_' . self::BACKSLASH_OPTION, function( array $options ) use ( &$received ): array {
+			$received = $options;
+			return $options;
+		} );
+
+		cmb2_options( self::BACKSLASH_OPTION )->update( 'other', wp_slash( 'C:\\dir' ), true );
+
+		$this->assertSame( array(
+			'path'  => 'D:\\keep\\me',
+			'other' => 'C:\\dir',
+		), $received );
+	}
+
+	public function test_clean_stale_oembeds_keeps_sibling_backslashes(): void {
+		update_option( self::BACKSLASH_OPTION, array(
+			'path'              => 'D:\\keep\\me',
+			'_oembed_time_cmb2' => 1,
+			'_oembed_cmb2'      => '<iframe title="Stale"></iframe>',
+		) );
+
+		CMB2_Ajax::clean_stale_options_page_oembeds( self::BACKSLASH_OPTION );
+
+		$this->assertSame( array( 'path' => 'D:\\keep\\me' ), get_option( self::BACKSLASH_OPTION ) );
 	}
 
 }

@@ -287,8 +287,9 @@ class CMB2_Ajax {
 	 * @return void
 	 */
 	public static function clean_stale_options_page_oembeds( $option_key ) {
-		$options = cmb2_options( $option_key )->get_options();
-		$modified = false;
+		$cmb_option = cmb2_options( $option_key );
+		$options    = $cmb_option->get_options();
+		$modified   = false;
 		if ( is_array( $options ) ) {
 
 			$ttl = apply_filters( 'oembed_ttl', DAY_IN_SECONDS, '', array(), 0 );
@@ -302,20 +303,20 @@ class CMB2_Ajax {
 					if ( ! $cached_recently ) {
 						$modified = true;
 						// Remove the the cached ttl expiration, and the cached oembed value.
-						unset( $options[ $key ] );
-						unset( $options[ str_replace( '_oembed_time_', '_oembed_', $key ) ] );
+						$cmb_option->remove( $key );
+						$cmb_option->remove( \str_replace( '_oembed_time_', '_oembed_', $key ) );
 					}
 				} elseif ( '{{unknown}}' === $value ) {
 					// Remove the cached unknown values.
 					$modified = true;
-					unset( $options[ $key ] );
+					$cmb_option->remove( $key );
 				}
 			}
 		}
 
 		// Update the option and remove stale cache data.
 		if ( $modified ) {
-			cmb2_options( $option_key )->set( $options );
+			$cmb_option->set();
 		}
 	}
 
