@@ -12,6 +12,15 @@ require_once( 'test-cmb-types-base.php' );
 
 class Test_CMB2_Types extends Test_CMB2_Types_Base {
 
+	const KSES_FIELD = 'kses_field';
+
+	const KSES_GROUP = 'kses_group';
+
+	/**
+	 * Markup the HTML API kses parser mangles when given slashed data.
+	 */
+	const KSES_MARKUP = '<h1 class="these are some classes">It\'s a heading</h1><p><a href="https://example.com/some/page">Read more</a></p>';
+
 	/**
 	 * Properties that were previously being created dynamically
 	 */
@@ -1232,6 +1241,117 @@ class Test_CMB2_Types extends Test_CMB2_Types_Base {
 		$expected['group_field'][0]['test_file_id'] = 3;
 
 		$this->assertEquals( $expected, $cmb->get_sanitized_values( $test_values ) );
+	}
+
+	/**
+	 * @dataProvider providerKsesParsers
+	 */
+	public function test_save_wysiwyg_keeps_markup( bool $legacy_parser ): void {
+		self::use_legacy_kses_parser( $legacy_parser );
+		$cmb = self::get_kses_wysiwyg_box();
+
+		$cmb->save_fields( $this->post_id, 'post', wp_slash( array( self::KSES_FIELD => self::KSES_MARKUP ) ) );
+
+		$this->assertSame( self::KSES_MARKUP, get_post_meta( $this->post_id, self::KSES_FIELD, true ) );
+	}
+
+	/**
+	 * @dataProvider providerKsesParsers
+	 */
+	public function test_resave_wysiwyg_keeps_markup( bool $legacy_parser ): void {
+		self::use_legacy_kses_parser( $legacy_parser );
+		$cmb = self::get_kses_wysiwyg_box();
+		$cmb->save_fields( $this->post_id, 'post', wp_slash( array( self::KSES_FIELD => self::KSES_MARKUP ) ) );
+
+		$cmb->save_fields( $this->post_id, 'post', wp_slash( array( self::KSES_FIELD => get_post_meta( $this->post_id, self::KSES_FIELD, true ) ) ) );
+
+		$this->assertSame( self::KSES_MARKUP, get_post_meta( $this->post_id, self::KSES_FIELD, true ) );
+	}
+
+	/**
+	 * @dataProvider providerKsesParsers
+	 */
+	public function test_save_repeatable_textarea_keeps_markup( bool $legacy_parser ): void {
+		self::use_legacy_kses_parser( $legacy_parser );
+		$cmb = self::get_kses_box( array(
+			'id'         => self::KSES_FIELD,
+			'type'       => 'textarea',
+			'repeatable' => true,
+		) );
+
+		$cmb->save_fields( $this->post_id, 'post', wp_slash( array( self::KSES_FIELD => array( self::KSES_MARKUP, '<p class="second row">Two</p>' ) ) ) );
+
+		$this->assertSame( array( self::KSES_MARKUP, '<p class="second row">Two</p>' ), get_post_meta( $this->post_id, self::KSES_FIELD, true ) );
+	}
+
+	/**
+	 * @dataProvider providerKsesParsers
+	 */
+	public function test_save_group_wysiwyg_keeps_markup( bool $legacy_parser ): void {
+		self::use_legacy_kses_parser( $legacy_parser );
+		$cmb = self::get_kses_box( array(
+			'id'     => self::KSES_GROUP,
+			'type'   => 'group',
+			'fields' => array(
+				array(
+					'id'   => self::KSES_FIELD,
+					'type' => 'wysiwyg',
+				),
+			),
+		) );
+
+		$cmb->save_fields( $this->post_id, 'post', wp_slash( array( self::KSES_GROUP => array( array( self::KSES_FIELD => self::KSES_MARKUP ) ) ) ) );
+
+		$this->assertSame( array( array( self::KSES_FIELD => self::KSES_MARKUP ) ), get_post_meta( $this->post_id, self::KSES_GROUP, true ) );
+	}
+
+	/**
+	 * @dataProvider providerKsesParsers
+	 */
+	public function test_save_wysiwyg_keeps_backslashes( bool $legacy_parser ): void {
+		self::use_legacy_kses_parser( $legacy_parser );
+		$cmb = self::get_kses_wysiwyg_box();
+
+		$cmb->save_fields( $this->post_id, 'post', wp_slash( array( self::KSES_FIELD => '<p>Saved in C:\\Temp</p>' ) ) );
+
+		$this->assertSame( '<p>Saved in C:\\Temp</p>', get_post_meta( $this->post_id, self::KSES_FIELD, true ) );
+	}
+
+	/**
+	 * WordPress 7.2+ parses kses through the HTML API unless the legacy parser is forced.
+	 *
+	 * @param bool $legacy_parser Whether to force the legacy kses parser.
+	 */
+	private static function use_legacy_kses_parser( bool $legacy_parser ): void {
+		add_filter( 'wp_kses_force_legacy_parser', $legacy_parser ? '__return_true' : '__return_false', 11 );
+	}
+
+	private static function get_kses_wysiwyg_box(): CMB2 {
+		return self::get_kses_box( array(
+			'id'   => self::KSES_FIELD,
+			'type' => 'wysiwyg',
+		) );
+	}
+
+	/**
+	 * @param array $field Field arguments.
+	 */
+	private static function get_kses_box( array $field ): CMB2 {
+		return new CMB2( array(
+			'id'           => 'kses_box',
+			'object_types' => array( 'post' ),
+			'fields'       => array( $field ),
+		) );
+	}
+
+	/**
+	 * @return array<string, array{0: bool}>
+	 */
+	public static function providerKsesParsers(): array {
+		return array(
+			'legacy'   => array( true ),
+			'html-api' => array( false ),
+		);
 	}
 
 	public static function options_cb( $field ) {

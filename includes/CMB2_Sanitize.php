@@ -452,10 +452,23 @@ class CMB2_Sanitize {
 	 * Sanitize textareas and wysiwyg fields
 	 *
 	 * @since  1.0.1
-	 * @return string       Sanitized data
+	 * @return string|string[] Sanitized data, still slashed.
 	 */
 	public function textarea() {
-		return is_array( $this->value ) ? array_map( 'wp_kses_post', $this->value ) : ( $this->value !== null ? wp_kses_post( $this->value ) : '' );
+		if ( null === $this->value ) {
+			return '';
+		}
+
+		// Unslash around kses, as `wp_filter_post_kses()` does.
+		$kses = function ( $value ) {
+			return wp_slash( wp_kses_post( wp_unslash( $value ) ) );
+		};
+
+		if ( \is_array( $this->value ) ) {
+			return \array_map( $kses, $this->value );
+		}
+
+		return $kses( $this->value );
 	}
 
 	/**

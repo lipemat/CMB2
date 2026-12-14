@@ -4,6 +4,14 @@ All notable changes to this project will be documented in this file.
 ## Unreleased
 *
 
+## 2.12.0.5 - 2026-12-14
+
+### Bug Fixes
+
+* `wysiwyg`, `textarea`, `textarea_small` and `oembed` fields, including repeatable fields and group sub-fields, keep their HTML intact on WordPress 7.2. Its new HTML API kses parser misread the slashed `$_POST` data and mangled multi-word `class` attributes and `href` URLs on every save. Values are now unslashed around `wp_kses_post()`, the same way `wp_filter_post_kses()` does it. Fixes [#12](https://github.com/lipemat/CMB2/issues/12).
+* Content saved while the bug was active lost the dropped class names and URL parts for good, so it can't be repaired automatically. Re-enter any `wysiwyg` or `textarea` content saved under WordPress 7.2's new kses parser.
+* `CMB2::get_sanitized_values()` and `cmb2_get_metabox_sanitized_values()` now return `wysiwyg` and `textarea` HTML fully slashed, like every other field type. Before, the legacy kses parser stripped the slashes from quotes inside tags but left the rest slashed. Values passed on to `wp_insert_post()`, `update_post_meta()` or `CMB2::save_fields()` are stored the same as before. Run `wp_unslash()` on the values before using them raw.
+
 ## 2.12.0.4 - 2026-11-06
 
 ### Bug Fixes
