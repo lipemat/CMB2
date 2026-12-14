@@ -314,9 +314,10 @@ class CMB2_REST_Controller_Fields extends CMB2_REST_Controller_Boxes {
 			) );
 		}
 
+		// Saving expects slashed `$_POST` data.
 		$this->field->args[ "value_{$activity}" ] = (bool) 'deleted' === $activity
 			? $this->field->remove_data()
-			: $this->field->save_field( $this->request['value'] );
+			: $this->field->save_field( wp_slash( $this->request['value'] ) );
 
 		// If options page, save the $activity options
 		if ( 'options-page' == $this->request['object_type'] ) {

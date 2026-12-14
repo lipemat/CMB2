@@ -222,6 +222,42 @@ class Test_CMB2_REST extends Test_CMB2_Rest_Base {
 		$this->confirm_get_rest_values( $fields );
 	}
 
+	/**
+	 * REST values arrive unslashed.
+	 *
+	 * @link https://github.com/lipemat/CMB2/issues/14
+	 */
+	public function test_update_rest_values_keeps_backslashes(): void {
+		$new_values = array(
+			$this->cmb_id => array(
+				'rest_test' => 'C:\\dir\\file',
+			),
+		);
+
+		CMB2_REST::update_post_rest_values( $new_values, (object) array(
+			'ID' => $this->post_id,
+		), 'cmb2', new WP_REST_Request(), 'post' );
+
+		$this->assertSame( 'C:\\dir\\file', get_post_meta( $this->post_id, 'rest_test', true ) );
+	}
+
+	/**
+	 * @link https://github.com/lipemat/CMB2/issues/14
+	 */
+	public function test_update_rest_values_adds_no_slashes(): void {
+		$new_values = array(
+			$this->cmb_id => array(
+				'rest_test' => 'It\'s "quoted"',
+			),
+		);
+
+		CMB2_REST::update_post_rest_values( $new_values, (object) array(
+			'ID' => $this->post_id,
+		), 'cmb2', new WP_REST_Request(), 'post' );
+
+		$this->assertSame( 'It\'s "quoted"', get_post_meta( $this->post_id, 'rest_test', true ) );
+	}
+
 	protected function confirm_get_rest_values( $expected ) {
 		$values = CMB2_REST::get_post_rest_values( array(
 			'id' => $this->post_id,

@@ -597,7 +597,7 @@ class CMB2_REST extends CMB2_Hookup_Base {
 	 *
 	 * @since  2.7.0
 	 *
-	 * @param  array     $values           Array of values.
+	 * @param  array     $values           Array of unslashed values.
 	 * @param  CMB2_REST $rest_box         The CMB2_REST object.
 	 * @param  integer   $object_id        The object ID.
 	 * @param  string    $main_object_type The object type (post, user, term, etc)
@@ -621,11 +621,14 @@ class CMB2_REST extends CMB2_Hookup_Base {
 	 *
 	 * @since  2.2.o
 	 *
-	 * @param  array $values Array of values being provided.
+	 * @param  array $values Array of unslashed values being provided.
 	 * @return array           Array of updated/sanitized values.
 	 */
 	public function sanitize_box_values( array $values ) {
 		$updated = array();
+
+		// Saving expects slashed `$_POST` data.
+		$values = wp_slash( $values );
 
 		$this->cmb->pre_process();
 

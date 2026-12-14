@@ -295,6 +295,30 @@ class Test_CMB2_REST_Controllers extends Test_CMB2_Rest_Base {
 		$this->assertEquals( 'new value', $response_data['value'] );
 	}
 
+	/**
+	 * JSON request bodies are never slashed.
+	 *
+	 * @link https://github.com/lipemat/CMB2/issues/14
+	 */
+	public function test_update_keeps_backslashes(): void {
+		wp_set_current_user( $this->administrator );
+
+		$url = '/' . CMB2_REST::NAME_SPACE . '/boxes/test/fields/rest_test';
+		$request = new WP_REST_Request( 'POST', $url );
+		$request->set_header( 'Content-Type', 'application/json' );
+		$request->set_body( wp_json_encode( array(
+			'value'       => 'C:\\dir\\file',
+			'object_id'   => $this->post_id,
+			'object_type' => 'post',
+		) ) );
+
+		$response = rest_do_request( $request );
+
+		$this->assertResponseStatus( 200, $response );
+		$this->assertSame( 'C:\\dir\\file', get_post_meta( $this->post_id, 'rest_test', true ), 'Stored value must keep its backslashes.' );
+		$this->assertSame( 'C:\\dir\\file', $response->get_data()['value'], 'Response must return the stored value.' );
+	}
+
 	public function test_delete_unauthorized_for_subscriber() {
 		wp_set_current_user( $this->subscriber );
 
