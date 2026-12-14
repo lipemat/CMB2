@@ -4,7 +4,8 @@
 .zip               export-ignore
 .git               export-ignore
 .agents/          export-ignore
-.beads/           export-ignore
+AGENTS.md         export-ignore
+.beads/          export-ignore
 .claude/          export-ignore
 .codex/           export-ignore
 .github/          export-ignore
