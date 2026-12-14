@@ -452,10 +452,23 @@ class CMB2_Sanitize {
 	 * Sanitize textareas and wysiwyg fields
 	 *
 	 * @since  1.0.1
-	 * @return string       Sanitized data
+	 * @return string|string[] Sanitized data, still slashed.
 	 */
 	public function textarea() {
-		return is_array( $this->value ) ? array_map( 'wp_kses_post', $this->value ) : ( $this->value !== null ? wp_kses_post( $this->value ) : '' );
+		if ( null === $this->value ) {
+			return '';
+		}
+
+		// Unslash around kses, as `wp_filter_post_kses()` does.
+		$kses = function ( $value ) {
+			return wp_slash( wp_kses_post( wp_unslash( $value ) ) );
+		};
+
+		if ( \is_array( $this->value ) ) {
+			return \array_map( $kses, $this->value );
+		}
+
+		return $kses( $this->value );
 	}
 
 	/**
@@ -464,7 +477,7 @@ class CMB2_Sanitize {
 	 * @since  1.0.2
 	 *
 	 * @param bool $repeat Whether or not to repeat.
-	 * @return string       Sanitized data
+	 * @return string|string[]|null Sanitized data, still slashed.
 	 */
 	public function textarea_code( $repeat = false ) {
 		$repeat_value = $this->_check_repeat( __FUNCTION__, $repeat );
@@ -472,7 +485,7 @@ class CMB2_Sanitize {
 			return $repeat_value;
 		}
 
-		return htmlspecialchars_decode( \stripslashes( (string) $this->value ), ENT_COMPAT );
+		return wp_slash( \htmlspecialchars_decode( wp_unslash( (string) $this->value ), ENT_COMPAT ) );
 	}
 
 	/**

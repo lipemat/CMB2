@@ -22,6 +22,8 @@ require_once( 'cmb-rest-tests-base.php' );
  */
 class Test_CMB2_REST_Controllers extends Test_CMB2_Rest_Base {
 
+	public const SIBLING_OPTION = 'cmb_rest_sibling_option';
+
 	/**
 	 * Set up the test fixture
 	 */
@@ -293,6 +295,55 @@ class Test_CMB2_REST_Controllers extends Test_CMB2_Rest_Base {
 		$response_data = $response->get_data();
 		$this->assertEquals( 'new value', get_post_meta( $this->post_id, 'rest_test', 1 ) );
 		$this->assertEquals( 'new value', $response_data['value'] );
+	}
+
+	/**
+	 * JSON request bodies are never slashed.
+	 *
+	 * @link https://github.com/lipemat/CMB2/issues/14
+	 */
+	public function test_update_keeps_backslashes(): void {
+		wp_set_current_user( $this->administrator );
+
+		$url = '/' . CMB2_REST::NAME_SPACE . '/boxes/test/fields/rest_test';
+		$request = new WP_REST_Request( 'POST', $url );
+		$request->set_header( 'Content-Type', 'application/json' );
+		$request->set_body( wp_json_encode( array(
+			'value'       => 'C:\\dir\\file',
+			'object_id'   => $this->post_id,
+			'object_type' => 'post',
+		) ) );
+
+		$response = rest_do_request( $request );
+
+		$this->assertResponseStatus( 200, $response );
+		$this->assertSame( 'C:\\dir\\file', get_post_meta( $this->post_id, 'rest_test', true ), 'Stored value must keep its backslashes.' );
+		$this->assertSame( 'C:\\dir\\file', $response->get_data()['value'], 'Response must return the stored value.' );
+	}
+
+	/**
+	 * @link https://github.com/lipemat/CMB2/issues/16
+	 */
+	public function test_update_options_page_keeps_sibling_backslashes(): void {
+		wp_set_current_user( $this->administrator );
+		update_option( self::SIBLING_OPTION, array( 'rest_test2' => 'D:\\keep\\me' ) );
+
+		$url = '/' . CMB2_REST::NAME_SPACE . '/boxes/test/fields/rest_test';
+		$request = new WP_REST_Request( 'POST', $url );
+		$request->set_header( 'Content-Type', 'application/json' );
+		$request->set_body( wp_json_encode( array(
+			'value'       => 'new value',
+			'object_id'   => self::SIBLING_OPTION,
+			'object_type' => 'options-page',
+		) ) );
+
+		$response = rest_do_request( $request );
+
+		$this->assertResponseStatus( 200, $response );
+		$this->assertSame( array(
+			'rest_test2' => 'D:\\keep\\me',
+			'rest_test'  => 'new value',
+		), get_option( self::SIBLING_OPTION ), 'The other stored values must keep their backslashes.' );
 	}
 
 	public function test_delete_unauthorized_for_subscriber() {

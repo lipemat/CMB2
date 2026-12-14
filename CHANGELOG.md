@@ -4,6 +4,21 @@ All notable changes to this project will be documented in this file.
 ## Unreleased
 *
 
+## 2.12.0.5 - 2026-12-14
+
+### Bug Fixes
+
+* `wysiwyg`, `textarea`, `textarea_small` and `oembed` fields, including repeatable fields and group sub-fields, keep their HTML intact on WordPress 7.2. Its new HTML API kses parser misread the slashed `$_POST` data and mangled multi-word `class` attributes and `href` URLs on every save. Values are now unslashed around `wp_kses_post()`, the same way `wp_filter_post_kses()` does it. Fixes [#12](https://github.com/lipemat/CMB2/issues/12).
+* Content saved while the bug was active lost the dropped class names and URL parts for good, so it can't be repaired automatically. Re-enter any `wysiwyg` or `textarea` content saved under WordPress 7.2's new kses parser.
+* `CMB2::get_sanitized_values()` and `cmb2_get_metabox_sanitized_values()` now return `wysiwyg` and `textarea` HTML fully slashed, like every other field type. Before, the legacy kses parser stripped the slashes from quotes inside tags but left the rest slashed. Values passed on to `wp_insert_post()`, `update_post_meta()` or `CMB2::save_fields()` are stored the same as before. Run `wp_unslash()` on the values before using them raw.
+* Values saved through the REST API keep their backslashes, so `C:\dir\file` is no longer stored as `C:dirfile`. The `cmb2` field on core endpoints and the `cmb2/v1` field routes passed the already-unslashed request values to storage, which unslashed them again. They are now slashed first, the same way `WP_REST_Meta_Fields` does it. Fixes [#14](https://github.com/lipemat/CMB2/issues/14).
+* `CMB2_REST::sanitize_box_values()` and `CMB2_REST::santize_box_rest_values()` now expect unslashed values, as the REST API provides them. Run `wp_unslash()` on `$_POST`-style data before passing it in.
+* `textarea_code` fields, including repeatable fields and group sub-fields, keep their backslashes, so `var a = "x\ny";` is no longer stored as `var a = "xny";`. The sanitizer stripped the slashes and storage unslashed the value again. Code saved before this fix already lost its backslashes, so re-enter it. Fixes [#13](https://github.com/lipemat/CMB2/issues/13).
+* `CMB2::get_sanitized_values()` and `cmb2_get_metabox_sanitized_values()` now return `textarea_code` values slashed, like every other field type. Values passed on to `update_post_meta()` or `CMB2::save_fields()` now keep their backslashes. Run `wp_unslash()` on the values before using them raw.
+* Saving one field of an options page keeps the backslashes in the other fields stored in the same option, so `D:\keep\me` is no longer stored as `D:keepme`. `CMB2_Option::set()` unslashed the whole option, including values read back from the database, which were already unslashed. Values given to `CMB2_Option::update()` and `CMB2_Option::set()` are now unslashed as they arrive instead. The `cmb2/v1` field routes, `cmb2_update_option()`, `CMB2_Option::update()` or `CMB2_Option::remove()` with a resave, options pages split across several boxes, and the stale oembed cleanup run after every options-page save were affected. Backslashes stripped while the bug was active can't be restored, so re-enter those values. Fixes [#16](https://github.com/lipemat/CMB2/issues/16).
+* The `cmb2_options_set_{$key}` filter now receives unslashed values and its return value is stored as-is. Before, values staged for the save arrived slashed and the filter's result was unslashed. Drop any `wp_slash()` or `wp_unslash()` a handler applies.
+* `CMB2_Option::get()` and `CMB2_Option::get_options()` now return values staged by `CMB2_Option::update()` unslashed, the same as they will be stored. The temp data store behind `CMB2::get_sanitized_values()` still returns them slashed.
+
 ## 2.12.0.4 - 2026-11-06
 
 ### Bug Fixes
