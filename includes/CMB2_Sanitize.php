@@ -477,7 +477,7 @@ class CMB2_Sanitize {
 	 * @since  1.0.2
 	 *
 	 * @param bool $repeat Whether or not to repeat.
-	 * @return string       Sanitized data
+	 * @return string|string[]|null Sanitized data, still slashed.
 	 */
 	public function textarea_code( $repeat = false ) {
 		$repeat_value = $this->_check_repeat( __FUNCTION__, $repeat );
@@ -485,7 +485,7 @@ class CMB2_Sanitize {
 			return $repeat_value;
 		}
 
-		return htmlspecialchars_decode( \stripslashes( (string) $this->value ), ENT_COMPAT );
+		return wp_slash( \htmlspecialchars_decode( wp_unslash( (string) $this->value ), ENT_COMPAT ) );
 	}
 
 	/**

@@ -21,6 +21,15 @@ class Test_CMB2_Types extends Test_CMB2_Types_Base {
 	 */
 	const KSES_MARKUP = '<h1 class="these are some classes">It\'s a heading</h1><p><a href="https://example.com/some/page">Read more</a></p>';
 
+	const CODE_FIELD = 'code_field';
+
+	const CODE_GROUP = 'code_group';
+
+	/**
+	 * Code holding an escape sequence, which loses its backslash if unslashed twice.
+	 */
+	const CODE = 'var a = "x\\ny";';
+
 	/**
 	 * Properties that were previously being created dynamically
 	 */
@@ -1273,7 +1282,7 @@ class Test_CMB2_Types extends Test_CMB2_Types_Base {
 	 */
 	public function test_save_repeatable_textarea_keeps_markup( bool $legacy_parser ): void {
 		self::use_legacy_kses_parser( $legacy_parser );
-		$cmb = self::get_kses_box( array(
+		$cmb = self::get_field_box( array(
 			'id'         => self::KSES_FIELD,
 			'type'       => 'textarea',
 			'repeatable' => true,
@@ -1289,7 +1298,7 @@ class Test_CMB2_Types extends Test_CMB2_Types_Base {
 	 */
 	public function test_save_group_wysiwyg_keeps_markup( bool $legacy_parser ): void {
 		self::use_legacy_kses_parser( $legacy_parser );
-		$cmb = self::get_kses_box( array(
+		$cmb = self::get_field_box( array(
 			'id'     => self::KSES_GROUP,
 			'type'   => 'group',
 			'fields' => array(
@@ -1318,6 +1327,64 @@ class Test_CMB2_Types extends Test_CMB2_Types_Base {
 	}
 
 	/**
+	 * @dataProvider providerCode
+	 * @link https://github.com/lipemat/CMB2/issues/13
+	 */
+	public function test_save_textarea_code_keeps_code( string $code ): void {
+		$cmb = self::get_textarea_code_box();
+
+		$cmb->save_fields( $this->post_id, 'post', wp_slash( array( self::CODE_FIELD => $code ) ) );
+
+		$this->assertSame( $code, get_post_meta( $this->post_id, self::CODE_FIELD, true ) );
+	}
+
+	/**
+	 * @link https://github.com/lipemat/CMB2/issues/13
+	 */
+	public function test_save_repeatable_textarea_code_keeps_backslashes(): void {
+		$cmb = self::get_field_box( array(
+			'id'         => self::CODE_FIELD,
+			'type'       => 'textarea_code',
+			'repeatable' => true,
+		) );
+
+		$cmb->save_fields( $this->post_id, 'post', wp_slash( array( self::CODE_FIELD => array( self::CODE, '/^\\d+$/' ) ) ) );
+
+		$this->assertSame( array( self::CODE, '/^\\d+$/' ), get_post_meta( $this->post_id, self::CODE_FIELD, true ) );
+	}
+
+	/**
+	 * @link https://github.com/lipemat/CMB2/issues/13
+	 */
+	public function test_save_group_textarea_code_keeps_backslashes(): void {
+		$cmb = self::get_field_box( array(
+			'id'     => self::CODE_GROUP,
+			'type'   => 'group',
+			'fields' => array(
+				array(
+					'id'   => self::CODE_FIELD,
+					'type' => 'textarea_code',
+				),
+			),
+		) );
+
+		$cmb->save_fields( $this->post_id, 'post', wp_slash( array( self::CODE_GROUP => array( array( self::CODE_FIELD => self::CODE ) ) ) ) );
+
+		$this->assertSame( array( array( self::CODE_FIELD => self::CODE ) ), get_post_meta( $this->post_id, self::CODE_GROUP, true ) );
+	}
+
+	/**
+	 * @link https://github.com/lipemat/CMB2/issues/13
+	 */
+	public function test_get_sanitized_values_textarea_code_stays_slashed(): void {
+		$cmb = self::get_textarea_code_box();
+
+		$sanitized = $cmb->get_sanitized_values( wp_slash( array( self::CODE_FIELD => self::CODE ) ) );
+
+		$this->assertSame( array( self::CODE_FIELD => wp_slash( self::CODE ) ), $sanitized );
+	}
+
+	/**
 	 * WordPress 7.2+ parses kses through the HTML API unless the legacy parser is forced.
 	 *
 	 * @param bool $legacy_parser Whether to force the legacy kses parser.
@@ -1327,18 +1394,25 @@ class Test_CMB2_Types extends Test_CMB2_Types_Base {
 	}
 
 	private static function get_kses_wysiwyg_box(): CMB2 {
-		return self::get_kses_box( array(
+		return self::get_field_box( array(
 			'id'   => self::KSES_FIELD,
 			'type' => 'wysiwyg',
+		) );
+	}
+
+	private static function get_textarea_code_box(): CMB2 {
+		return self::get_field_box( array(
+			'id'   => self::CODE_FIELD,
+			'type' => 'textarea_code',
 		) );
 	}
 
 	/**
 	 * @param array $field Field arguments.
 	 */
-	private static function get_kses_box( array $field ): CMB2 {
+	private static function get_field_box( array $field ): CMB2 {
 		return new CMB2( array(
-			'id'           => 'kses_box',
+			'id'           => 'field_box',
 			'object_types' => array( 'post' ),
 			'fields'       => array( $field ),
 		) );
@@ -1351,6 +1425,18 @@ class Test_CMB2_Types extends Test_CMB2_Types_Base {
 		return array(
 			'legacy'   => array( true ),
 			'html-api' => array( false ),
+		);
+	}
+
+	/**
+	 * @return array<string, array{0: string}>
+	 */
+	public static function providerCode(): array {
+		return array(
+			'escape-sequence'         => array( self::CODE ),
+			'consecutive-backslashes' => array( '$path = \'\\\\\\\\server\\\\share\';' ),
+			'escaped-quotes'          => array( 'var b = \'it\\\'s\'; var c = "say \\"hi\\"";' ),
+			'quotes'                  => array( 'alert( "It\'s quoted" );' ),
 		);
 	}
 
