@@ -55,6 +55,17 @@
 		width: 18%;
 		padding: 0 2% 0 0;
 		// text-align: right;
+
+		// Keep labels beside fields instead of stacking.
+		@media (max-width: $mobile-break) {
+			float: left;
+			font-size: inherit;
+			width: 28%;
+
+			label {
+				margin-bottom: 0;
+			}
+		}
 	}
 
 	.cmb-td {
@@ -75,6 +86,10 @@
 	.cmb-th + .cmb-td {
 		width: 80%;
 		float: right;
+
+		@media (max-width: $mobile-break) {
+			width: 70%;
+		}
 	}
 
 	.cmb-row:not(:last-of-type),
