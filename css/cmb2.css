@@ -1,5 +1,5 @@
 /*!
- * CMB2 - v2.12.0 - 2026-07-30
+ * CMB2 - v2.12.0 - 2026-12-15
  * https://cmb2.io
  * Copyright (c) 2026
  * Licensed GPLv2+
@@ -1314,4 +1314,33 @@ span.cmb2-metabox-description {
   display: none;
   font-weight: 600;
   margin-left: 1em;
+}
+
+/*--------------------------------------------------------------
+ * Compact Fields
+--------------------------------------------------------------*/
+@media screen and (min-width: 783px) {
+  .cmb2-wrap input[type=text],
+  .cmb2-wrap input[type=password],
+  .cmb2-wrap input[type=date],
+  .cmb2-wrap input[type=datetime],
+  .cmb2-wrap input[type=datetime-local],
+  .cmb2-wrap input[type=email],
+  .cmb2-wrap input[type=month],
+  .cmb2-wrap input[type=number],
+  .cmb2-wrap input[type=search],
+  .cmb2-wrap input[type=tel],
+  .cmb2-wrap input[type=time],
+  .cmb2-wrap input[type=url],
+  .cmb2-wrap input[type=week] {
+    min-height: 32px;
+  }
+  .cmb2-wrap select {
+    line-height: 2.14285714;
+    min-height: 32px;
+  }
+  .cmb2-wrap .button-secondary {
+    line-height: 2.30769231;
+    min-height: 32px;
+  }
 }

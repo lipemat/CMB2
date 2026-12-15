@@ -2,7 +2,10 @@
 All notable changes to this project will be documented in this file.
 
 ## Unreleased
-*
+
+### Bug Fixes
+
+* Text inputs, selects and buttons in admin fields are 32px tall again on WordPress 7.1+, instead of the new 40px admin default. Below the 783px mobile breakpoint they keep WordPress's 40px touch size. Front-end forms are unchanged.
 
 ## 2.12.0.5 - 2026-12-14
 
