@@ -1,8 +1,12 @@
 # Changelog
 All notable changes to this project will be documented in this file.
 
-## Unreleased
-*
+## 2.12.0.6 - 2026-12-15
+
+### Bug Fixes
+
+* Text inputs, selects and buttons in admin fields are 32px tall again on WordPress 7.1+, instead of the new 40px admin default. Below the 783px mobile breakpoint they keep WordPress's 40px touch size. Front-end forms are unchanged.
+* Post meta box and group field labels stay beside their fields below 450px. Before, the label sat alone on a narrow line and the field floated down to the right of it.
 
 ## 2.12.0.5 - 2026-12-14
 

@@ -1,0 +1,35 @@
+/*--------------------------------------------------------------
+ * Compact Fields
+--------------------------------------------------------------*/
+
+// WP 7.1+ admin controls are 40px. Use WP's 32px compact size
+// outside the mobile breakpoint.
+@media screen and (min-width: 783px) {
+	.cmb2-wrap {
+		input[type="text"],
+		input[type="password"],
+		input[type="date"],
+		input[type="datetime"],
+		input[type="datetime-local"],
+		input[type="email"],
+		input[type="month"],
+		input[type="number"],
+		input[type="search"],
+		input[type="tel"],
+		input[type="time"],
+		input[type="url"],
+		input[type="week"] {
+			min-height: 32px;
+		}
+
+		select {
+			line-height: 2.14285714; // 30px with 14px font.
+			min-height: 32px;
+		}
+
+		.button-secondary {
+			line-height: 2.30769231; // 30px with 13px font.
+			min-height: 32px;
+		}
+	}
+}

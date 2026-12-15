@@ -76,7 +76,7 @@ if ( ! class_exists( 'CMB2_Bootstrap_2120', false ) ) {
 		 * @since 1.0.0
 		 * @var   string
 		 */
-		const VERSION = '2.12.0.5';
+		const VERSION = '2.12.0.6';
 
 		/**
 		 * Current version hook priority.

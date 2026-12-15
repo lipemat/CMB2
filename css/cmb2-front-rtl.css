@@ -1,5 +1,5 @@
 /*!
- * CMB2 - v2.12.0 - 2026-07-30
+ * CMB2 - v2.12.0 - 2026-12-15
  * https://cmb2.io
  * Copyright (c) 2026
  * Licensed GPLv2+
@@ -493,6 +493,16 @@ span.cmb2-metabox-description {
   width: 18%;
   padding: 0 0 0 2%;
 }
+@media (max-width: 450px) {
+  .cmb2-postbox .cmb-th, .cmb-type-group .cmb-th {
+    float: right;
+    font-size: inherit;
+    width: 28%;
+  }
+  .cmb2-postbox .cmb-th label, .cmb-type-group .cmb-th label {
+    margin-bottom: 0;
+  }
+}
 .cmb2-postbox .cmb-td, .cmb-type-group .cmb-td {
   margin-bottom: 0;
   padding: 0;
@@ -505,6 +515,11 @@ span.cmb2-metabox-description {
 .cmb2-postbox .cmb-th + .cmb-td, .cmb-type-group .cmb-th + .cmb-td {
   width: 80%;
   float: left;
+}
+@media (max-width: 450px) {
+  .cmb2-postbox .cmb-th + .cmb-td, .cmb-type-group .cmb-th + .cmb-td {
+    width: 70%;
+  }
 }
 .cmb2-postbox .cmb-row:not(:last-of-type),
 .cmb2-postbox .cmb-repeatable-group:not(:last-of-type), .cmb-type-group .cmb-row:not(:last-of-type),
