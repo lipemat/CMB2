@@ -1,7 +1,7 @@
 # Changelog
 All notable changes to this project will be documented in this file.
 
-## Unreleased
+## 2.12.0.6 - 2026-12-15
 
 ### Bug Fixes
 
