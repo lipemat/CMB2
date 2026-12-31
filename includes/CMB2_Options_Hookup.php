@@ -68,8 +68,10 @@ class CMB2_Options_Hookup extends CMB2_Hookup {
 
 		// Register setting to cmb2 group.
 		register_setting( 'cmb2', $this->option_key, [
-			'label'       => $this->cmb->prop( 'title' ),
-			'description' => "Holds all the settings for the `{$this->option_key}` options page.",
+			'type'              => 'array',
+			'label'             => $this->cmb->prop( 'title' ),
+			'description'       => "Holds all the settings for the `{$this->option_key}` options page.",
+			'sanitize_callback' => 'cmb2_sanitize_option_passthrough',
 		] );
 
 		// Handle saving the data.
@@ -215,7 +217,7 @@ class CMB2_Options_Hookup extends CMB2_Hookup {
 				class="cmb-form"
 				action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>"
 				method="POST"
-				id="<?php echo $this->cmb->cmb_id; ?>"
+				id="<?php echo esc_attr( $this->cmb->cmb_id ); ?>"
 				enctype="multipart/form-data"
 				encoding="multipart/form-data"
 			>

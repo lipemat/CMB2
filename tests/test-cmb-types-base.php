@@ -201,11 +201,15 @@ abstract class Test_CMB2_Types_Base extends CMB2TestCase {
 		wp_set_object_terms( $this->post_id, 'test_category', 'category' );
 
 		$this->img_name = 'image.jpg';
-		$this->attachment_id = $this->factory->attachment->create_object( $this->img_name, $this->post_id, array(
+		$this->attachment_id = $this->factory->attachment->create_object( array(
+			'file' => $this->img_name,
+			'post_parent' => $this->post_id,
 			'post_mime_type' => 'image/jpeg',
 			'post_type' => 'attachment',
 		) );
-		$this->attachment_id2 = $this->factory->attachment->create_object( '2nd-' . $this->img_name, $this->post_id, array(
+		$this->attachment_id2 = $this->factory->attachment->create_object( array(
+			'file' => '2nd-' . $this->img_name,
+			'post_parent' => $this->post_id,
 			'post_mime_type' => 'image/jpeg',
 			'post_type' => 'attachment',
 		) );
@@ -229,6 +233,17 @@ abstract class Test_CMB2_Types_Base extends CMB2TestCase {
 			$args['attachment_id'],
 			$args['url']
 		);
+	}
+
+	/**
+	 * Taxonomy options use term ids as values, and `1` for `checked`.
+	 */
+	protected function taxonomy_markup( string $html ): string {
+		foreach ( get_terms( array( 'taxonomy' => 'category', 'hide_empty' => false ) ) as $term ) {
+			$html = str_replace( 'value="' . $term->slug . '"', 'value="' . $term->term_id . '"', $html );
+		}
+
+		return str_replace( 'checked="checked"', 'checked="1"', $html );
 	}
 
 	/**
@@ -281,5 +296,9 @@ abstract class Test_CMB2_Types_Base extends CMB2TestCase {
 class Test_CMB2_JS extends CMB2_JS {
 	public static function dependencies() {
 		return parent::$dependencies;
+	}
+
+	public static function set_dependencies( array $dependencies ) {
+		parent::$dependencies = $dependencies;
 	}
 }

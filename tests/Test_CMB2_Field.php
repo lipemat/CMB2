@@ -88,13 +88,13 @@ class Test_CMB2_Field extends CMB2TestCase {
 	public function test_cmb2_row_classes_field_callback_with_array() {
 		// Add row classes dynamically with a callback that returns an array
 		$classes = $this->field->row_classes();
-		$this->assertHTMLstringsAreEqual( 'cmb-type-text cmb2-id-test-test table-layout type name desc before after options options_cb text text_cb attributes protocols default default_cb classes classes_cb select_all_button multiple repeatable inline on_front show_names save_field date_format time_format description preview_size render_row_cb display_cb label_cb column js_dependencies show_in_rest char_counter char_max char_max_enforce id before_field after_field _id _name has_supporting_data', $classes );
+		$this->assertHTMLstringsAreEqual( 'cmb-type-text cmb2-id-test-test table-layout type name desc description_cb before after options options_cb text text_cb attributes protocols default default_cb classes classes_cb select_all_button multiple repeatable inline on_front show_names save_field date_format time_format description preview_size render_row_cb display_cb label_cb column js_dependencies show_in_rest char_counter char_max char_max_enforce id before_field after_field _id _name has_supporting_data', $classes );
 	}
 
 	public function test_cmb2_default_field_callback_with_array() {
 		// Add row classes dynamically with a callback that returns an array
 		$default = $this->field->args( 'default' );
-		$this->assertHTMLstringsAreEqual( 'type, name, desc, before, after, options, options_cb, text, text_cb, attributes, protocols, default, default_cb, classes, classes_cb, select_all_button, multiple, repeatable, inline, on_front, show_names, save_field, date_format, time_format, description, preview_size, render_row_cb, display_cb, label_cb, column, js_dependencies, show_in_rest, char_counter, char_max, char_max_enforce, id, before_field, after_field, _id, _name, has_supporting_data', $default );
+		$this->assertHTMLstringsAreEqual( 'type, name, desc, description_cb, before, after, options, options_cb, text, text_cb, attributes, protocols, default, default_cb, classes, classes_cb, select_all_button, multiple, repeatable, inline, on_front, show_names, save_field, date_format, time_format, description, preview_size, render_row_cb, display_cb, label_cb, column, js_dependencies, show_in_rest, char_counter, char_max, char_max_enforce, id, before_field, after_field, _id, _name, has_supporting_data', $default );
 	}
 
 	/**
@@ -299,6 +299,115 @@ class Test_CMB2_Field extends CMB2TestCase {
 
 	}
 
+	public function test_repeatable_field_keeps_zero_value() {
+		$field = $this->new_field( array(
+			'id'         => 'repeatable_zero',
+			'type'       => 'text',
+			'repeatable' => true,
+		) );
+
+		$field->save_field( array( 'a', '0', '', 'b' ) );
+
+		$this->assertSame( array( 'a', '0', 'b' ), $field->get_data() );
+	}
+
+	public function test_repeatable_textarea_code_keeps_zero_value() {
+		$field = $this->new_field( array(
+			'id'         => 'repeatable_code_zero',
+			'type'       => 'textarea_code',
+			'repeatable' => true,
+		) );
+
+		$field->save_field( array( 'a', '0', '', 'b' ) );
+
+		$this->assertSame( array( 'a', '0', 'b' ), $field->get_data() );
+	}
+
+	public function test_repeatable_text_money_formats_zero_value() {
+		$field = $this->new_field( array(
+			'id'         => 'repeatable_money_zero',
+			'type'       => 'text_money',
+			'repeatable' => true,
+		) );
+
+		$field->save_field( array( '1', '0', '', '2' ) );
+
+		$this->assertSame( array( '1.00', '0.00', '2.00' ), $field->get_data() );
+	}
+
+	public function test_repeatable_field_keeps_zero_only_value() {
+		$field = $this->new_field( array(
+			'id'         => 'repeatable_zero_only',
+			'type'       => 'text',
+			'repeatable' => true,
+		) );
+
+		$field->save_field( array( '0' ) );
+
+		$this->assertSame( array( '0' ), $field->get_data() );
+	}
+
+	public function test_repeatable_text_money_empty_rows_are_removed() {
+		$field = $this->new_field( array(
+			'id'         => 'repeatable_money_empty',
+			'type'       => 'text_money',
+			'repeatable' => true,
+		) );
+
+		$field->save_field( array( '', '' ) );
+
+		$this->assertFalse( metadata_exists( 'post', $this->post_id, 'repeatable_money_empty' ) );
+	}
+
+	public function test_repeatable_field_without_sanitization_keeps_zero_value() {
+		$field = $this->new_field( array(
+			'id'              => 'repeatable_zero_no_sanitize',
+			'type'            => 'text',
+			'repeatable'      => true,
+			'sanitization_cb' => false,
+		) );
+
+		$field->save_field( array( 'a', '0', '', 'b' ) );
+
+		$this->assertSame( array( 'a', '0', 'b' ), $field->get_data() );
+	}
+
+	public function test_repeatable_field_sanitization_cb_receives_zero_value() {
+		$received = null;
+		$field    = $this->new_field( array(
+			'id'              => 'repeatable_zero_custom_sanitize',
+			'type'            => 'text',
+			'repeatable'      => true,
+			'sanitization_cb' => function ( $value ) use ( &$received ) {
+				$received = $value;
+				return $value;
+			},
+		) );
+
+		$field->save_field( array( 'a', '0', '', 'b' ) );
+
+		// Empty rows are removed before the callback runs; the 0 row is not.
+		$this->assertSame( array( 0 => 'a', 1 => '0', 3 => 'b' ), $received );
+	}
+
+	public function test_repeatable_text_datetime_timestamp_keeps_epoch_zero() {
+		$field = $this->new_field( array(
+			'id'         => 'repeatable_datetime_epoch',
+			'type'       => 'text_datetime_timestamp',
+			'repeatable' => true,
+		) );
+
+		$field->save_field( array(
+			array( 'date' => '01/01/1970', 'time' => '12:00 AM' ),
+			array( 'date' => '01/02/2020', 'time' => '10:00 AM' ),
+		) );
+
+		$this->assertSame(
+			array( 0, $field->get_timestamp_from_value( '01/02/2020 10:00 AM' ) ),
+			$field->get_data()
+		);
+	}
+
 	public function test_set_get_filters() {
 		// Value to set
 		$array_val = array( 'check1', 'check2' );
@@ -417,19 +526,19 @@ class Test_CMB2_Field extends CMB2TestCase {
 								</select>
 							</div>
 							<div class="cmb-td cmb-remove-row">
-								<button type="button" class="button-secondary cmb-remove-row-button" title="Remove Row">Remove</button>
+								<button type="button" class="button-secondary cmb-remove-row-button" title="Remove Row"><span class="dashicons dashicons-no-alt"></span></button>
 							</div>
 						</div>
 						<div class="cmb-row empty-row hidden">
 							<div class="cmb-td">
-								<select class="cmb2_select" name="prouct-case-study[1]" id="prouct-case-study_1" data-iterator="1" data-hash=\'6ll8fi7o2du0\'>	<option value="" >None</option>
+								<select class="cmb2_select" name="prouct-case-study[1]" id="prouct-case-study_1" data-iterator="1" data-hash=\'6ll8fi7o2du0\' disabled="disabled" data-cmb2-template=\'1\'>	<option value="" >None</option>
 									<option value="1" >Rad Case Study</option>
 									<option value="2" >Wicked Case Study</option>
 									<option value="3" >Cool Case Study</option>
 								</select>
 							</div>
 							<div class="cmb-td cmb-remove-row">
-								<button type="button" class="button-secondary cmb-remove-row-button" title="Remove Row">Remove</button>
+								<button type="button" class="button-secondary cmb-remove-row-button" title="Remove Row"><span class="dashicons dashicons-no-alt"></span></button>
 							</div>
 						</div>
 					</div>
@@ -524,6 +633,25 @@ class Test_CMB2_Field extends CMB2TestCase {
 		$modified = $field->save_field( 'some value that should be saved' );
 
 		$this->assertNotFalse( $modified );
+	}
+
+	public function test_cmb2_multicheck_field_saves_zero_value() {
+		$field = $this->new_field( array(
+			'id'      => 'test_multicheck_zero',
+			'type'    => 'multicheck',
+			'options' => array( 'Zero', 'One', 'Two' ),
+		) );
+
+		// Check only the option with key 0.
+		$field->save_field( array( '0' ) );
+		$this->assertSame( array( '0' ), get_post_meta( $this->post_id, 'test_multicheck_zero', true ) );
+
+		$field->save_field( array( '0', '2' ) );
+		$this->assertSame( array( '0', '2' ), get_post_meta( $this->post_id, 'test_multicheck_zero', true ) );
+
+		// Unchecking everything should still remove the value.
+		$field->save_field( array() );
+		$this->assertFalse( metadata_exists( 'post', $this->post_id, 'test_multicheck_zero' ) );
 	}
 
 	public function test_cmb2_field_save_slashed() {

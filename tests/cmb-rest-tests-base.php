@@ -24,6 +24,11 @@ abstract class Test_CMB2_Rest_Base extends CMB2TestCase {
 		$this->reset_instances();
 
 		parent::set_up();
+
+		// CMB2 adds these hooks once per process, but wp-unit resets hooks after each test.
+		add_action( 'rest_api_init', array( CMB2_REST::class, 'init_routes' ), 0 );
+		add_action( 'rest_api_init', array( CMB2_REST::class, 'register_cmb2_fields' ), 50 );
+
 		update_option( 'permalink_structure', '/%postname%/' );
 
 		if ( ! did_action( 'rest_api_init' ) ) {

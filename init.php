@@ -18,7 +18,7 @@
  *               Bill Erickson (@billerickson / billerickson.net)
  *               Andrew Norcross (@norcross / andrewnorcross.com)
  *
- * Version:      2.12.0.4
+ * Version:      2.13.6
  *
  * Text Domain:  cmb2
  * Domain Path:  languages
@@ -56,7 +56,7 @@
 
 use Lipe\WP_Unit\Utils\PrivateAccess;
 
-if ( ! class_exists( 'CMB2_Bootstrap_2120', false ) ) {
+if ( ! class_exists( 'CMB2_Bootstrap_2136', false ) ) {
 	/**
 	 * Handles checking for and loading the newest version of CMB2
 	 *
@@ -68,7 +68,7 @@ if ( ! class_exists( 'CMB2_Bootstrap_2120', false ) ) {
 	 * @package   CMB2
 	 * @category  WordPress_Plugin
 	 */
-	class CMB2_Bootstrap_2120 {
+	class CMB2_Bootstrap_2136 {
 
 		/**
 		 * Current version number
@@ -76,7 +76,7 @@ if ( ! class_exists( 'CMB2_Bootstrap_2120', false ) ) {
 		 * @since 1.0.0
 		 * @var   string
 		 */
-		const VERSION = '2.12.0.6';
+		const VERSION = '2.13.6';
 
 		/**
 		 * Current version hook priority.
@@ -88,18 +88,18 @@ if ( ! class_exists( 'CMB2_Bootstrap_2120', false ) ) {
 		const PRIORITY = 89;
 
 		/**
-		 * Single instance of the CMB2_Bootstrap_2120 object
+		 * Single instance of the CMB2_Bootstrap_2136 object
 		 *
-		 * @var CMB2_Bootstrap_2120
+		 * @var CMB2_Bootstrap_2136
 		 */
 		public static $single_instance = null;
 
 
 		/**
-		 * Creates/returns the single instance CMB2_Bootstrap_2120 object
+		 * Creates/returns the single instance CMB2_Bootstrap_2136 object
 		 *
 		 * @since  2.0.0
-		 * @return CMB2_Bootstrap_2120 Single instance object
+		 * @return CMB2_Bootstrap_2136 Single instance object
 		 */
 		public static function initiate() {
 			if ( null === self::$single_instance ) {
@@ -239,5 +239,5 @@ if ( ! class_exists( 'CMB2_Bootstrap_2120', false ) ) {
 	}
 
 	// Make it so...
-	CMB2_Bootstrap_2120::initiate();
+	CMB2_Bootstrap_2136::initiate();
 }// End if().

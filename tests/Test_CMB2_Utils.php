@@ -96,12 +96,6 @@ class Test_CMB2_Utils extends CMB2TestCase {
 	protected $attachment_id;
 
 	/**
-	 * WP Factory instance
-	 * @var WP_UnitTest_Factory
-	 */
-	protected $factory;
-
-	/**
 	 * Set up the test fixture
 	 */
 	public function set_up() {
@@ -277,7 +271,7 @@ class Test_CMB2_Utils extends CMB2TestCase {
 		$cmb2_url = str_replace(
 			array( WP_CONTENT_DIR, WP_PLUGIN_DIR ),
 			array( WP_CONTENT_URL, WP_PLUGIN_URL ),
-			cmb2_dir()
+			wp_normalize_path( cmb2_dir() )
 		);
 
 		$this->assertEquals( CMB2_Utils::url(), $cmb2_url );
