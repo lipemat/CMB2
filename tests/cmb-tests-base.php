@@ -8,12 +8,16 @@
  * @link      https://cmb2.io
  */
 
+use Lipe\WP_Unit\Traits\RemoveUploaded;
 use Lipe\WP_Unit\Utils\PrivateAccess;
 
 /**
  * @property-read WP_UnitTest_Factory $factory
  */
 abstract class CMB2TestCase extends WP_UnitTestCase {
+	use RemoveUploaded {
+		set_up as protected remove_uploaded_set_up;
+	}
 
 	public $hooks_to_die = array();
 
@@ -40,12 +44,14 @@ abstract class CMB2TestCase extends WP_UnitTestCase {
 	 * Set up the test fixture
 	 */
 	public function set_up() {
-		parent::set_up();
+		$this->remove_uploaded_set_up();
 	}
 
 	public function tear_down() {
 		// Restore the WordPress default, which some tests change.
 		date_default_timezone_set( 'UTC' );
+
+		$this->remove_added_uploads();
 
 		parent::tear_down();
 	}

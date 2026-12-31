@@ -47,3 +47,8 @@ foreach ( $config_defaults as $config_default_key => $config_default_value ) {
 		define( $config_default_key, $config_default_value );
 	}
 }
+
+// WordPress only registers a theme directory which exists.
+if ( ! \is_dir( WP_CONTENT_DIR . '/themes' ) ) {
+	\mkdir( WP_CONTENT_DIR . '/themes', 0777, true );
+}

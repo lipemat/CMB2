@@ -17,7 +17,7 @@ require_once( 'cmb-tests-base.php' );
  * @link http://stackoverflow.com/a/10744841
  */
 class Test_CMB2_Exception extends Exception {
-	public function __construct( $message = null, $code = 0, Exception $previous = null ) {
+	public function __construct( $message = null, $code = 0, ?Exception $previous = null ) {
 		parent::__construct( $message, $code );
 	}
 }
