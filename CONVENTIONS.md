@@ -149,8 +149,8 @@ rest leaves the notice on for those other boxes.
 
 **Canonical example:** `CMB2_REST_Controller::maybe_gate_read_by_object()`,
 `CMB2_REST_Controller_Fields::get_item_permissions_check_filter()`; pinned by
-`tests/test-cmb-rest-object-read-permissions.php` and
-`tests/test-cmb-rest-controllers.php`.
+`tests/Test_CMB2_REST_Object_Read_Permissions.php` and
+`tests/Test_CMB2_REST_Controllers.php`.
 
 **Blast radius:** headless/decoupled front-ends read box data anonymously for
 public display. Tightening reads beyond core's visibility by default breaks
@@ -368,7 +368,7 @@ nothing to stage.
 **Canonical example:** `CMB2_REST_Controller::initiate_rest_box()` →
 `validate_request_object()` / `get_box_storage_types()`; pinned by the
 `*_object_type_*` and `*_option_key` tests in
-`tests/test-cmb-rest-controllers.php`.
+`tests/Test_CMB2_REST_Controllers.php`.
 
 **Blast radius:** every boxes/fields route (box read, fields collection, field
 read/update/delete) passes through `initiate_rest_box()`. The core-route
@@ -409,7 +409,7 @@ on 0, and `user-new.php` is excluded), and the post branch stays 0 rather than
 taking the global post.
 
 **Canonical example:** `CMB2::object_id()` → `request_object_id()`; pinned by
-`tests/test-cmb-request-object-id.php`.
+`tests/Test_CMB2_Request_Object_ID.php`.
 
 **Blast radius:** every admin and front-end render that relies on the request
 fallback — user edit/profile/new-user screens, term edit, and
@@ -445,10 +445,10 @@ a select's first option key, is never submitted as a row; `CMB2_Sanitize::text_m
 deliberate exception: a non-repeatable `'0'` is still removed, never saved as
 `'0.00'` (CMB2/CMB2#457, CMB2/CMB2#577), while a repeatable `'0'` entry is
 formatted `'0.00'`. Pinned by the
-`*_zero_*` and `*epoch_zero` tests in `tests/test-cmb-field.php`,
+`*_zero_*` and `*epoch_zero` tests in `tests/Test_CMB2_Field.php`,
 `test_repeatable_field_renders_zero_value_row`,
 `test_repeatable_field_form_save_does_not_add_template_row` and
-`test_text_money_field_value_update` in `tests/test-cmb-types.php`.
+`test_text_money_field_value_update` in `tests/Test_CMB2_Types.php`.
 
 **Not staged (C3):** on by default in the release that fixes it, under C3's
 "discards an explicit value" exception. Dropping a `0` the user typed is

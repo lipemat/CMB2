@@ -8,6 +8,9 @@
  * @link      https://cmb2.io
  */
 
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
+
 require_once( 'test-cmb-types-base.php' );
 
 class Test_CMB2_Types extends Test_CMB2_Types_Base {
@@ -544,6 +547,7 @@ class Test_CMB2_Types extends Test_CMB2_Types_Base {
 	 *
 	 * @dataProvider data_html_field_storage
 	 */
+	#[DataProvider( 'data_html_field_storage' )]
 	public function test_html_fields_store_submitted_attributes( $object_type ) {
 		$html      = '<p class="a b"><a href="https://example.org/?a=1&amp;b=2" title="Home page">L\'ufficio</a> "C:\Docs"</p><p title="C:\Docs\\">x</p>';
 		$object_id = 'post' === $object_type ? $this->factory->post->create() : 'cmb2_html_fields_test';
@@ -596,7 +600,7 @@ class Test_CMB2_Types extends Test_CMB2_Types_Base {
 		$this->assertSame( $values, $stored );
 	}
 
-	public function data_html_field_storage() {
+	public static function data_html_field_storage() {
 		return array(
 			'post meta'    => array( 'post' ),
 			'options page' => array( 'options-page' ),
@@ -1382,6 +1386,7 @@ class Test_CMB2_Types extends Test_CMB2_Types_Base {
 	/**
 	 * @group cmb2-ajax-embed
 	 */
+	#[Group( 'cmb2-ajax-embed' )]
 	public function test_oembed_field_after_value_update() {
 		$args = array(
 			'src'       => 'http://www.youtube.com/embed/EOfy5LDpEHo?feature=oembed',
@@ -1600,6 +1605,7 @@ class Test_CMB2_Types extends Test_CMB2_Types_Base {
 	/**
 	 * @dataProvider providerKsesParsers
 	 */
+	#[DataProvider( 'providerKsesParsers' )]
 	public function test_save_wysiwyg_keeps_markup( bool $legacy_parser ): void {
 		self::use_legacy_kses_parser( $legacy_parser );
 		$cmb = self::get_kses_wysiwyg_box();
@@ -1612,6 +1618,7 @@ class Test_CMB2_Types extends Test_CMB2_Types_Base {
 	/**
 	 * @dataProvider providerKsesParsers
 	 */
+	#[DataProvider( 'providerKsesParsers' )]
 	public function test_resave_wysiwyg_keeps_markup( bool $legacy_parser ): void {
 		self::use_legacy_kses_parser( $legacy_parser );
 		$cmb = self::get_kses_wysiwyg_box();
@@ -1625,6 +1632,7 @@ class Test_CMB2_Types extends Test_CMB2_Types_Base {
 	/**
 	 * @dataProvider providerKsesParsers
 	 */
+	#[DataProvider( 'providerKsesParsers' )]
 	public function test_save_repeatable_textarea_keeps_markup( bool $legacy_parser ): void {
 		self::use_legacy_kses_parser( $legacy_parser );
 		$cmb = self::get_field_box( array(
@@ -1641,6 +1649,7 @@ class Test_CMB2_Types extends Test_CMB2_Types_Base {
 	/**
 	 * @dataProvider providerKsesParsers
 	 */
+	#[DataProvider( 'providerKsesParsers' )]
 	public function test_save_group_wysiwyg_keeps_markup( bool $legacy_parser ): void {
 		self::use_legacy_kses_parser( $legacy_parser );
 		$cmb = self::get_field_box( array(
@@ -1662,6 +1671,7 @@ class Test_CMB2_Types extends Test_CMB2_Types_Base {
 	/**
 	 * @dataProvider providerKsesParsers
 	 */
+	#[DataProvider( 'providerKsesParsers' )]
 	public function test_save_wysiwyg_keeps_backslashes( bool $legacy_parser ): void {
 		self::use_legacy_kses_parser( $legacy_parser );
 		$cmb = self::get_kses_wysiwyg_box();
@@ -1675,6 +1685,7 @@ class Test_CMB2_Types extends Test_CMB2_Types_Base {
 	 * @dataProvider providerCode
 	 * @link https://github.com/lipemat/CMB2/issues/13
 	 */
+	#[DataProvider( 'providerCode' )]
 	public function test_save_textarea_code_keeps_code( string $code ): void {
 		$cmb = self::get_textarea_code_box();
 

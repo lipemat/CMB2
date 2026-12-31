@@ -7,6 +7,12 @@
  * @license   GPL-2.0+
  * @link      https://cmb2.io
  */
+
+use Lipe\WP_Unit\Utils\PrivateAccess;
+
+/**
+ * @property-read WP_UnitTest_Factory $factory
+ */
 abstract class CMB2TestCase extends WP_UnitTestCase {
 
 	public $hooks_to_die = array();
@@ -38,7 +44,27 @@ abstract class CMB2TestCase extends WP_UnitTestCase {
 	}
 
 	public function tear_down() {
+		// Restore the WordPress default, which some tests change.
+		date_default_timezone_set( 'UTC' );
+
 		parent::tear_down();
+	}
+
+	/**
+	 * Support the `$this->factory` access of the core test library.
+	 */
+	public function __get( $name ) {
+		if ( 'factory' === $name ) {
+			return self::factory();
+		}
+		throw new Error( sprintf( 'Undefined property: %s::$%s', static::class, $name ) );
+	}
+
+	/**
+	 * Support the `setExpectedDeprecated()` method of the core test library.
+	 */
+	public function setExpectedDeprecated( $deprecated ) {
+		$this->expectDeprecated( $deprecated );
 	}
 
 	public function normalize_string( $string ) {
@@ -260,18 +286,9 @@ abstract class CMB2TestCase extends WP_UnitTestCase {
 	 * @return mixed Method return.
 	 */
 	public function invokeMethod( $object, $methodName ) {
-		if ( version_compare( phpversion(), '5.3', '<' ) ) {
-			$this->markTestSkipped( 'PHP version does not support ReflectionClass::setAccessible()' );
-		}
-
 		$args = func_get_args();
-		unset( $args[0], $args[1] );
 
-		$reflection = new ReflectionClass( get_class( $object ) );
-		$method = $reflection->getMethod( $methodName );
-		$method->setAccessible( true );
-
-		return $method->invokeArgs( $object, $args );
+		return PrivateAccess::in()->call_private_method( $object, $methodName, array_slice( $args, 2 ) );
 	}
 
 	/**
@@ -305,32 +322,5 @@ abstract class CMB2TestCase extends WP_UnitTestCase {
 
 	public function assertIsDefined( $definition ) {
 		return $this->assertTrue( defined( $definition ), "$definition is not defined." );
-	}
-
-	/**
-	 * Backport assertNotFalse to PHPUnit 3.6.12 which only runs in PHP 5.2
-	 *
-	 * @link   https://github.com/woothemes/woocommerce/blob/f5ff10711dc664f1c5ec5277634a5eea2b828765/tests/framework/class-wc-unit-test-case.php
-	 *
-	 */
-	public static function assertNotFalse($condition, string $message = ''): void {
-		if ( version_compare( phpversion(), '5.3', '<' ) ) {
-			self::assertThat( $condition, self::logicalNot( self::isFalse() ), $message );
-		} else {
-			parent::assertNotFalse( $condition, $message );
-		}
-	}
-
-	/**
-	 * Backport assertContainsOnlyInstancesOf to PHPUnit 3.6.12 which only runs in PHP 5.2
-	 */
-	public static function assertContainsOnlyInstancesOf(string $classname, iterable $haystack, string $message = ''): void {
-		if ( version_compare( phpversion(), '5.3', '<' ) ) {
-			foreach ( $haystack as $to_check ) {
-				self::assertInstanceOf( $classname, $to_check, $message );
-			}
-		} else {
-			parent::assertContainsOnlyInstancesOf( $classname, $haystack, $message );
-		}
 	}
 }

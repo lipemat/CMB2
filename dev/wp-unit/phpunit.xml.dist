@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Some upstream tests build on the ones before them, so the order is not random. -->
+<phpunit
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:noNamespaceSchemaLocation="https://schema.phpunit.de/11.5/phpunit.xsd"
+	beStrictAboutOutputDuringTests="true"
+	bootstrap="bootstrap.php"
+	cacheDirectory=".phpunit.cache"
+	colors="true"
+	displayDetailsOnAllIssues="true"
+	failOnDeprecation="true"
+	failOnEmptyTestSuite="true"
+	failOnNotice="true"
+	failOnPhpunitDeprecation="true"
+	failOnRisky="true"
+	failOnWarning="true"
+>
+	<php>
+		<env name="HTTP_HOST" value="cmb2.loc" />
+	</php>
+	<testsuites>
+		<testsuite name="CMB2">
+			<directory suffix=".php">../../tests</directory>
+			<exclude>../../tests/cypress</exclude>
+			<exclude>../../tests/playwright</exclude>
+			<exclude>../../tests/bin</exclude>
+			<exclude>../../tests/bootstrap.php</exclude>
+			<exclude>../../tests/cmb-rest-tests-base.php</exclude>
+			<exclude>../../tests/cmb-tests-base.php</exclude>
+			<exclude>../../tests/index.php</exclude>
+			<exclude>../../tests/test-cmb-types-base.php</exclude>
+		</testsuite>
+	</testsuites>
+	<source>
+		<include>
+			<file>../../bootstrap.php</file>
+			<file>../../init.php</file>
+			<directory>../../includes</directory>
+		</include>
+	</source>
+</phpunit>

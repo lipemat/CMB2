@@ -8,6 +8,8 @@
  * @link      https://cmb2.io
  */
 
+use PHPUnit\Framework\Attributes\Group;
+
 require_once( 'cmb-rest-tests-base.php' );
 
 /**
@@ -20,6 +22,7 @@ require_once( 'cmb-rest-tests-base.php' );
  * @link https://pantheon.io/blog/test-coverage-your-wp-rest-api-project
  * @link https://github.com/danielbachhuber/pantheon-rest-api-demo/blob/master/tests/test-rest-api-demo.php
  */
+#[Group( 'cmb2-rest-api' )]
 class Test_CMB2_REST_Controllers extends Test_CMB2_Rest_Base {
 
 	public const SIBLING_OPTION = 'cmb_rest_sibling_option';
@@ -129,7 +132,9 @@ class Test_CMB2_REST_Controllers extends Test_CMB2_Rest_Base {
 			'id' => __FUNCTION__,
 			'show_in_rest' => WP_REST_Server::ALLMETHODS,
 			'object_types' => array( 'post' ),
-			'get_box_permissions_check_cb' => 'wp_die',
+			'get_box_permissions_check_cb' => function() {
+				wp_die( 'Permissions callback was called.' );
+			},
 		) ) );
 		$rest->universal_hooks();
 
@@ -212,7 +217,9 @@ class Test_CMB2_REST_Controllers extends Test_CMB2_Rest_Base {
 			'id' => __FUNCTION__,
 			'show_in_rest' => WP_REST_Server::ALLMETHODS,
 			'object_types' => array( 'post' ),
-			'get_field_permissions_check_cb' => 'wp_die',
+			'get_field_permissions_check_cb' => function() {
+				wp_die( 'Permissions callback was called.' );
+			},
 		) ) );
 		$rest->universal_hooks();
 

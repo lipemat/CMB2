@@ -8,6 +8,8 @@
  * @link      https://cmb2.io
  */
 
+use PHPUnit\Framework\Attributes\Group;
+
 require_once( 'cmb-tests-base.php' );
 
 /**
@@ -16,6 +18,7 @@ require_once( 'cmb-tests-base.php' );
  *
  * @group cmb2-rest-api
  */
+#[Group( 'cmb2-rest-api' )]
 class Test_CMB2_Rest_Read_Permissions_Notice extends CMB2TestCase {
 
 	public function set_up() {

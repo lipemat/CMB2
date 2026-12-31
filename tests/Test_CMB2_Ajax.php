@@ -8,6 +8,8 @@
  * @link      https://cmb2.io
  */
 
+use PHPUnit\Framework\Attributes\Group;
+
 require_once( 'cmb-tests-base.php' );
 
 /**
@@ -146,6 +148,7 @@ class Test_CMB2_Ajax extends CMB2TestCase {
 	/**
 	 * @group cmb2-ajax-embed
 	 */
+	#[Group( 'cmb2-ajax-embed' )]
 	public function test_get_oembed() {
 		$args = $this->oembed_args;
 
@@ -183,6 +186,7 @@ class Test_CMB2_Ajax extends CMB2TestCase {
 	 *
 	 * @group cmb2-ajax-embed
 	 */
+	#[Group( 'cmb2-ajax-embed' )]
 	public function test_get_oembed_escapes_field_id_in_rel_attribute() {
 		$args = $this->oembed_args;
 		$args['field_id'] = 'evil" onmouseover="alert(1)';
@@ -205,6 +209,7 @@ class Test_CMB2_Ajax extends CMB2TestCase {
 	 *
 	 * @group cmb2-ajax-embed
 	 */
+	#[Group( 'cmb2-ajax-embed' )]
 	public function test_oembed_handler_tolerates_missing_object_id() {
 		add_filter( 'wp_doing_ajax', '__return_true' );
 		add_filter( 'wp_die_ajax_handler', array( $this, 'throw_oembed_die_handler' ), 99 );
@@ -243,6 +248,7 @@ class Test_CMB2_Ajax extends CMB2TestCase {
 	 *
 	 * @group cmb2-ajax-embed
 	 */
+	#[Group( 'cmb2-ajax-embed' )]
 	public function test_oembed_handler_handles_array_field_id() {
 		add_filter( 'wp_doing_ajax', '__return_true' );
 		add_filter( 'wp_die_ajax_handler', array( $this, 'throw_oembed_die_handler' ), 99 );
@@ -286,6 +292,7 @@ class Test_CMB2_Ajax extends CMB2TestCase {
 	 *
 	 * @group cmb2-ajax-embed
 	 */
+	#[Group( 'cmb2-ajax-embed' )]
 	public function test_oembed_handler_declines_post_target_without_edit_rights() {
 		$post_id = $this->factory->post->create( array( 'post_author' => $this->editor ) );
 
@@ -306,6 +313,7 @@ class Test_CMB2_Ajax extends CMB2TestCase {
 	 *
 	 * @group cmb2-ajax-embed
 	 */
+	#[Group( 'cmb2-ajax-embed' )]
 	public function test_oembed_handler_serves_post_target_with_edit_rights() {
 		$post_id = $this->factory->post->create( array( 'post_author' => $this->editor ) );
 
@@ -325,6 +333,7 @@ class Test_CMB2_Ajax extends CMB2TestCase {
 	 *
 	 * @group cmb2-ajax-embed
 	 */
+	#[Group( 'cmb2-ajax-embed' )]
 	public function test_oembed_handler_declines_user_target_without_edit_rights() {
 		wp_set_current_user( $this->subscriber );
 
@@ -340,7 +349,12 @@ class Test_CMB2_Ajax extends CMB2TestCase {
 	/**
 	 * @group cmb2-ajax-embed
 	 */
+	#[Group( 'cmb2-ajax-embed' )]
 	public function test_oembed_handler_serves_user_target_with_edit_rights() {
+		// Only super admins may edit other users on multisite.
+		if ( is_multisite() ) {
+			grant_super_admin( $this->administrator );
+		}
 		wp_set_current_user( $this->administrator );
 
 		$response = $this->request_oembed_handler( array(
@@ -355,6 +369,7 @@ class Test_CMB2_Ajax extends CMB2TestCase {
 	/**
 	 * @group cmb2-ajax-embed
 	 */
+	#[Group( 'cmb2-ajax-embed' )]
 	public function test_oembed_handler_declines_comment_target_without_edit_rights() {
 		$comment_id = $this->factory->comment->create( array(
 			'comment_post_ID' => $this->factory->post->create(),
@@ -374,6 +389,7 @@ class Test_CMB2_Ajax extends CMB2TestCase {
 	/**
 	 * @group cmb2-ajax-embed
 	 */
+	#[Group( 'cmb2-ajax-embed' )]
 	public function test_oembed_handler_serves_comment_target_with_edit_rights() {
 		$comment_id = $this->factory->comment->create( array(
 			'comment_post_ID' => $this->factory->post->create(),
@@ -396,6 +412,7 @@ class Test_CMB2_Ajax extends CMB2TestCase {
 	 *
 	 * @group cmb2-ajax-embed
 	 */
+	#[Group( 'cmb2-ajax-embed' )]
 	public function test_oembed_handler_declines_term_target_without_taxonomy_rights() {
 		$term_id = $this->factory->term->create( array( 'taxonomy' => 'category' ) );
 
@@ -413,6 +430,7 @@ class Test_CMB2_Ajax extends CMB2TestCase {
 	/**
 	 * @group cmb2-ajax-embed
 	 */
+	#[Group( 'cmb2-ajax-embed' )]
 	public function test_oembed_handler_serves_term_target_with_taxonomy_rights() {
 		$term_id = $this->factory->term->create( array( 'taxonomy' => 'category' ) );
 
@@ -434,6 +452,7 @@ class Test_CMB2_Ajax extends CMB2TestCase {
 	 *
 	 * @group cmb2-ajax-embed
 	 */
+	#[Group( 'cmb2-ajax-embed' )]
 	public function test_oembed_handler_declines_options_page_target_without_box_capability() {
 		wp_set_current_user( $this->subscriber );
 
@@ -449,6 +468,7 @@ class Test_CMB2_Ajax extends CMB2TestCase {
 	/**
 	 * @group cmb2-ajax-embed
 	 */
+	#[Group( 'cmb2-ajax-embed' )]
 	public function test_oembed_handler_serves_options_page_target_with_box_capability() {
 		wp_set_current_user( $this->administrator );
 
@@ -469,6 +489,7 @@ class Test_CMB2_Ajax extends CMB2TestCase {
 	 *
 	 * @group cmb2-ajax-embed
 	 */
+	#[Group( 'cmb2-ajax-embed' )]
 	public function test_oembed_handler_declines_options_page_target_no_box_declared() {
 		$unowned = 'an-unregistered-option-key';
 
@@ -491,6 +512,7 @@ class Test_CMB2_Ajax extends CMB2TestCase {
 	 *
 	 * @group cmb2-ajax-embed
 	 */
+	#[Group( 'cmb2-ajax-embed' )]
 	public function test_oembed_handler_declines_unrecognized_object_type() {
 		wp_set_current_user( $this->administrator );
 
@@ -572,8 +594,11 @@ class Test_CMB2_Ajax extends CMB2TestCase {
 	/**
 	 * @group cmb2-ajax-embed
 	 */
+	#[Group( 'cmb2-ajax-embed' )]
 	public function test_values_cached() {
+		cmb2_ajax()->get_oembed( $this->oembed_args );
 		$options = $this->get_option();
+		$this->assertNotEmpty( $this->oembed_cache_keys( $options ) );
 
 		// Verify each cached oembed value exists and matches expected format.
 		foreach ( $options as $key => $value ) {

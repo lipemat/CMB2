@@ -8,6 +8,8 @@
  * @link      https://cmb2.io
  */
 
+use PHPUnit\Framework\Attributes\Group;
+
 require_once( 'test-cmb-types-base.php' );
 
 class Test_CMB2_Types_Display extends Test_CMB2_Types_Base {
@@ -243,6 +245,7 @@ class Test_CMB2_Types_Display extends Test_CMB2_Types_Base {
 	/**
 	 * @group cmb2-ajax-embed
 	 */
+	#[Group( 'cmb2-ajax-embed' )]
 	public function test_oembed() {
 		$vid = 'EOfy5LDpEHo';
 		$args = array(

@@ -68,6 +68,8 @@ ocular.phar
 # PHPunit config
 phpunit.xml
 .phpunit.result.cache
+.phpunit.cache
+/dev/wp-unit/local-config.php
 
 # Composer
 vendor

@@ -8,6 +8,8 @@
  * @link      https://cmb2.io
  */
 
+use PHPUnit\Framework\Attributes\Group;
+
 require_once( 'cmb-rest-tests-base.php' );
 
 /**
@@ -18,6 +20,7 @@ require_once( 'cmb-rest-tests-base.php' );
  * @link https://pantheon.io/blog/test-coverage-your-wp-rest-api-project
  * @link https://github.com/danielbachhuber/pantheon-rest-api-demo/blob/master/tests/test-rest-api-demo.php
  */
+#[Group( 'cmb2-rest-api' )]
 class Test_CMB2_REST_Registered_Fields extends Test_CMB2_Rest_Base {
 
 	// Registered fields specific test properties

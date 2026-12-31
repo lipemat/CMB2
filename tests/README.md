@@ -1,5 +1,25 @@
 # CMB Test Suite [![Tests](https://github.com/CMB2/CMB2/workflows/PHPUnit%20Tests/badge.svg)](https://github.com/CMB2/CMB2/actions)
 
+Running this fork's tests
+-------------------------
+
+This fork runs the suite with `lipemat/wp-unit`, as multisite. From the repository root:
+
+```bash
+phpunit -c dev/wp-unit/phpunit.xml.dist                              # full test suite
+phpunit -c dev/wp-unit/phpunit.xml.dist tests/Test_CMB2_Types.php    # single test file
+WP_TESTS_SINGLE_SITE=1 phpunit -c dev/wp-unit/phpunit.xml.dist       # single site
+```
+
+* `dev/wp-unit/default-local-config.php` supplies the framework path and database. To use other values, create `dev/wp-unit/local-config.php`, which replaces it.
+* Name each test file after its class, such as `Test_CMB2_Types.php`. PHPUnit 11 rejects upstream's `test-cmb-*.php` names, so rename any new ones when merging upstream.
+* Data providers and groups need both the annotation (PHPUnit 9) and the attribute (PHPUnit 11).
+
+The upstream instructions below use the WordPress core test library, which this fork's tests no longer support.
+
+Upstream instructions
+---------------------
+
 The CMB Test Suite uses PHPUnit to help us maintain the best possible code quality.
 
 GitHub Actions Automated Testing

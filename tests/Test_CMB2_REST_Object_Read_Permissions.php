@@ -8,11 +8,15 @@
  * @link      https://cmb2.io
  */
 
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
+
 require_once( 'cmb-rest-tests-base.php' );
 
 /**
  * @group cmb2-rest-api
  */
+#[Group( 'cmb2-rest-api' )]
 class Test_CMB2_REST_Object_Read_Permissions extends Test_CMB2_Rest_Base {
 
 	protected $editor;
@@ -97,7 +101,7 @@ class Test_CMB2_REST_Object_Read_Permissions extends Test_CMB2_Rest_Base {
 		return '/' . CMB2_REST::NAME_SPACE . '/boxes/' . $cmb_id . '/fields/obj_field';
 	}
 
-	public function non_public_status_provider() {
+	public static function non_public_status_provider() {
 		return array(
 			array( 'draft' ),
 			array( 'private' ),
@@ -110,6 +114,7 @@ class Test_CMB2_REST_Object_Read_Permissions extends Test_CMB2_Rest_Base {
 	/**
 	 * @dataProvider non_public_status_provider
 	 */
+	#[DataProvider( 'non_public_status_provider' )]
 	public function test_non_public_post_field_read_requires_read_post( $status ) {
 		$post_id = $this->create_post( $status );
 
@@ -206,10 +211,10 @@ class Test_CMB2_REST_Object_Read_Permissions extends Test_CMB2_Rest_Base {
 		wp_set_current_user( 0 );
 
 		$draft      = $this->create_post( 'draft' );
-		$attachment = $this->factory->attachment->create_object( 'file.jpg', $draft );
+		$attachment = $this->factory->attachment->create_object( array( 'file' => 'file.jpg', 'post_parent' => $draft ) );
 		$this->assertResponseStatus( 401, $this->read_field( $attachment ) );
 
-		$orphan = $this->factory->attachment->create_object( 'orphan.jpg', 0 );
+		$orphan = $this->factory->attachment->create_object( array( 'file' => 'orphan.jpg' ) );
 		$this->assertResponseStatus( 200, $this->read_field( $orphan ) );
 	}
 

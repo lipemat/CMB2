@@ -32,6 +32,7 @@ package-lock.json     export-ignore
 yarn.lock             export-ignore
 
 # Build / lint / test tooling and config
+dev                   export-ignore
 scripts               export-ignore
 tools                 export-ignore
 tests                 export-ignore
