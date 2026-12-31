@@ -112,10 +112,10 @@ class CMB2 extends CMB2_Base {
 		 *                    (falling back to 'manage_options').
 		 * - 'a_capability'   Only holders of the named capability may read it,
 		 *                    e.g. 'edit_posts'.
-		 * - null             (default) CMB2's current behavior: reads are public, unless
-		 *                    the box is an options page and the site-wide
-		 *                    `cmb2_rest_enforce_options_page_read_permissions` filter is
-		 *                    enabled.
+		 * - null             (default) Reads are public, unless the box is an options
+		 *                    page, which is read as 'box-capability'. Return false from
+		 *                    the site-wide `cmb2_rest_enforce_options_page_read_permissions`
+		 *                    filter to make options pages public too.
 		 *
 		 * The same property may be set on an individual field, where it takes precedence
 		 * over the box's for reads of that field.
@@ -290,8 +290,10 @@ class CMB2 extends CMB2_Base {
 		// Hook in the rest api functionality.
 		add_action( "cmb2_init_hookup_{$this->cmb_id}", array( 'CMB2_REST', 'maybe_init_and_hookup' ) );
 
-		// Hook in the notice about the upcoming REST read-permissions alignment.
-		add_action( "cmb2_init_hookup_{$this->cmb_id}", array( 'CMB2_Rest_Read_Permissions_Notice', 'maybe_init_and_hookup' ) );
+		// Hook in the REST read-permissions notice. Checked here so the class only loads when needed.
+		if ( is_admin() && $this->is_options_page_mb() && ! CMB2_REST::is_options_page_read_enforced( $this ) ) {
+			add_action( "cmb2_init_hookup_{$this->cmb_id}", array( 'CMB2_Rest_Read_Permissions_Notice', 'maybe_init_and_hookup' ) );
+		}
 	}
 
 	/**

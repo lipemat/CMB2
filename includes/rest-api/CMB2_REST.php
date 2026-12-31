@@ -941,9 +941,9 @@ class CMB2_REST extends CMB2_Hookup_Base {
 	 * own declaration wins, else the box's, else the default policy.
 	 *
 	 * See declared_read_capability() for the recognized values. With no declaration at
-	 * either level, CMB2's historical behavior applies: reads are public, except that
-	 * options-page box reads are gated by the box `capability` when the
-	 * `cmb2_rest_enforce_options_page_read_permissions` filter is enabled.
+	 * either level, reads are public, except that options-page box reads are gated by
+	 * the box `capability` unless the `cmb2_rest_enforce_options_page_read_permissions`
+	 * filter returns false.
 	 *
 	 * @since  2.13.0
 	 *
@@ -970,28 +970,40 @@ class CMB2_REST extends CMB2_Hookup_Base {
 			return $capability;
 		}
 
-		// Declared at neither level: only options-page boxes, and only when opted in site-wide.
+		// Declared at neither level: only options-page boxes, unless opted out site-wide.
 		if ( ! self::is_options_page_box( $cmb ) ) {
 			return null;
 		}
 
-		/**
-		 * Whether to align options-page box REST reads with WordPress core's
-		 * settings/options convention (reads gated behind a capability).
-		 *
-		 * Defaults to false, preserving CMB2's historical public-read behavior. Only
-		 * consulted for boxes which have not declared a `rest_read_capability`.
-		 *
-		 * @since 2.13.0
-		 *
-		 * @param bool $enforce Whether to gate options-page reads behind a capability.
-		 * @param CMB2 $cmb     The CMB2 box object being read.
-		 */
-		if ( ! apply_filters( 'cmb2_rest_enforce_options_page_read_permissions', false, $cmb ) ) {
+		if ( ! self::is_options_page_read_enforced( $cmb ) ) {
 			return null;
 		}
 
 		return self::get_box_capability( $cmb );
+	}
+
+	/**
+	 * Whether REST reads of an options-page box, which does not declare a
+	 * `rest_read_capability`, are gated by the box's `capability`.
+	 *
+	 * @param  CMB2 $cmb The CMB2 box object.
+	 *
+	 * @return bool
+	 */
+	public static function is_options_page_read_enforced( CMB2 $cmb ) {
+		/**
+		 * Whether to align options-page box REST reads with WordPress core's
+		 * settings/options convention (reads gated behind a capability).
+		 *
+		 * Return false to restore CMB2's historical public-read behavior. Has no effect
+		 * on boxes which have declared a `rest_read_capability`.
+		 *
+		 * @since 2.13.0
+		 *
+		 * @param bool $enforce Whether to gate options-page reads behind a capability.
+		 * @param CMB2 $cmb     The CMB2 box object.
+		 */
+		return (bool) apply_filters( 'cmb2_rest_enforce_options_page_read_permissions', true, $cmb );
 	}
 
 	/**

@@ -4,8 +4,7 @@
  * permissions for settings data with WordPress core conventions.
  *
  * Shown only when the site actually registers a REST-readable options/settings
- * box and the alignment has not already been enabled, so sites that need no
- * action (or that already opted in) are not nagged.
+ * box and has turned the alignment off, which is on by default in this fork.
  *
  * @since 2.13.0
  *
@@ -128,8 +127,8 @@ class CMB2_Rest_Read_Permissions_Notice {
 	 * Determines whether the notice is eligible to be shown.
 	 *
 	 * Eligible only when at least one tracked affected box (fed in via
-	 * maybe_init_and_hookup) still has ungated reads (the alignment filter is
-	 * returning its default false), and the notice has not already been dismissed.
+	 * maybe_init_and_hookup) has ungated reads (the alignment filter is returning
+	 * false), and the notice has not already been dismissed.
 	 *
 	 * @since 2.13.0
 	 *
@@ -142,7 +141,7 @@ class CMB2_Rest_Read_Permissions_Notice {
 
 		foreach ( self::$tracked_boxes as $cmb ) {
 			// If any affected box is still ungated, the owner should be informed.
-			if ( ! apply_filters( 'cmb2_rest_enforce_options_page_read_permissions', false, $cmb ) ) {
+			if ( ! CMB2_REST::is_options_page_read_enforced( $cmb ) ) {
 				return true;
 			}
 		}

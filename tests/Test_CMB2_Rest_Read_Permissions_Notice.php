@@ -14,7 +14,7 @@ require_once( 'cmb-tests-base.php' );
 
 /**
  * Tests the eligibility logic for the admin notice that informs site owners about
- * the upcoming change to CMB2's REST API read permissions for settings data.
+ * CMB2's REST API read permissions for settings data.
  *
  * @group cmb2-rest-api
  */
@@ -28,6 +28,9 @@ class Test_CMB2_Rest_Read_Permissions_Notice extends CMB2TestCase {
 
 		// The notice now only tracks boxes on the admin side.
 		set_current_screen( 'dashboard' );
+
+		// Only ungated reads are eligible, and reads are gated by default.
+		add_filter( 'cmb2_rest_enforce_options_page_read_permissions', '__return_false' );
 	}
 
 	public function tear_down() {
@@ -101,6 +104,17 @@ class Test_CMB2_Rest_Read_Permissions_Notice extends CMB2TestCase {
 		) ) );
 	}
 
+	/**
+	 * Priority the notice is hooked at for a box, or false when it is not hooked.
+	 *
+	 * @param CMB2 $cmb The box to check.
+	 *
+	 * @return int|false
+	 */
+	protected function get_notice_hook_priority( CMB2 $cmb ) {
+		return has_action( "cmb2_init_hookup_{$cmb->cmb_id}", array( 'CMB2_Rest_Read_Permissions_Notice', 'maybe_init_and_hookup' ) );
+	}
+
 	public function test_eligible_when_affected_box_registered() {
 		$this->register_options_page_box();
 
@@ -149,7 +163,48 @@ class Test_CMB2_Rest_Read_Permissions_Notice extends CMB2TestCase {
 		$this->assertFalse( CMB2_Rest_Read_Permissions_Notice::should_show() );
 	}
 
-	public function test_not_eligible_when_gate_already_enabled() {
+	public function test_not_eligible_by_default() {
+		$this->register_options_page_box();
+		$this->assertTrue( CMB2_Rest_Read_Permissions_Notice::should_show() );
+
+		remove_all_filters( 'cmb2_rest_enforce_options_page_read_permissions' );
+
+		$this->assertFalse( CMB2_Rest_Read_Permissions_Notice::should_show() );
+	}
+
+	/**
+	 * The notice class is only loaded by its hookup callback, so leaving it unhooked
+	 * keeps the class from loading at all.
+	 */
+	public function test_not_hooked_by_default() {
+		remove_all_filters( 'cmb2_rest_enforce_options_page_read_permissions' );
+
+		$cmb = $this->register_options_page_box();
+
+		$this->assertFalse( $this->get_notice_hook_priority( $cmb ) );
+	}
+
+	public function test_hooked_when_gate_disabled() {
+		$cmb = $this->register_options_page_box();
+
+		$this->assertSame( 10, $this->get_notice_hook_priority( $cmb ) );
+	}
+
+	public function test_not_hooked_outside_admin() {
+		set_current_screen( 'front' );
+
+		$cmb = $this->register_options_page_box();
+
+		$this->assertFalse( $this->get_notice_hook_priority( $cmb ) );
+	}
+
+	public function test_not_hooked_for_post_boxes() {
+		$cmb = $this->register_post_box();
+
+		$this->assertFalse( $this->get_notice_hook_priority( $cmb ) );
+	}
+
+	public function test_not_eligible_when_gate_enabled_by_filter() {
 		$this->register_options_page_box();
 		add_filter( 'cmb2_rest_enforce_options_page_read_permissions', '__return_true' );
 

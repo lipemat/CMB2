@@ -144,9 +144,9 @@ abstract class CMB2_REST_Controller extends WP_REST_Controller {
 	 * reads behind a capability (WP_REST_Settings_Controller). CMB2's
 	 * `rest_read_capability` property is how a box (or a single field on it) declares
 	 * which side of that line it sits on; see CMB2_REST::get_rest_read_capability() for
-	 * the full precedence. With the property left unset, CMB2 keeps its historical
-	 * public-read behavior unless the box is an options page and the site-wide
-	 * `cmb2_rest_enforce_options_page_read_permissions` filter is enabled.
+	 * the full precedence. With the property left unset, reads are public unless the
+	 * box is an options page, which is gated by the box `capability` by default (see the
+	 * site-wide `cmb2_rest_enforce_options_page_read_permissions` filter).
 	 *
 	 * @since  2.13.0
 	 *

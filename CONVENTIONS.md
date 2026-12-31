@@ -62,7 +62,13 @@ the same release that introduces the switch.
 
 **Canonical example:** `init.php` (the `CMB2_Bootstrap_*` priority dance);
 staged-rollout example: the `cmb2_rest_enforce_options_page_read_permissions`
-filter (default false).
+filter (default false upstream).
+
+**This fork is past the staged step for options pages:** the filter defaults to
+`true`, and is only applied in `CMB2_REST::is_options_page_read_enforced()`.
+When merging upstream, replace any other `apply_filters()` call for it with that
+method. The `CMB2` constructor hooks the notice (C1) only when the method returns
+`false`, so the notice class does not load otherwise.
 
 **Exception — not staged when core already denies the read:** a default may
 flip in the release that adds it when WordPress core's own REST API already
@@ -86,7 +92,8 @@ stored slug as an ID, say — which is a format change and stays staged.
 
 ## C4 — REST reads are public within core's object visibility; permission filters are the escape hatch
 
-**Rule:** Boxes with `show_in_rest` readable expose reads publicly — this
+**Rule:** Boxes with `show_in_rest` readable, other than options pages (C8),
+expose reads publicly — this
 mirrors WP core's `show_in_rest` semantics for object meta and is intentional,
 not an oversight. Core's meta is public only for objects its REST controllers
 show to the requester, so CMB2's field reads are public *within core's object
@@ -212,7 +219,8 @@ everyone, via core's `do_not_allow`); `true` = "yes, everyone" (alias of
 `'exist'`, the capability WP grants every visitor); `'box-capability'` = the
 box's own `capability` prop (the only non-duplicating spelling — naming the cap
 copies a value that lives elsewhere and can drift); any other capability string
-= only its holders; unset = the default policy (and the staged flip, C3). It
+= only its holders; unset = the default policy: public, except options pages,
+which are read as `'box-capability'` (C3). It
 cascades field → box → default like `show_in_rest`. Precedence is resolved in one
 place, `CMB2_REST::get_rest_read_capability()`, and consumed by
 `CMB2_REST_Controller::maybe_gate_read_by_capability()`.

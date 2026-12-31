@@ -11,6 +11,7 @@ Merges upstream CMB2 2.13.0 through 2.13.6, listed below. This fork differs from
 
 ### Differences from upstream
 
+* The `cmb2_rest_enforce_options_page_read_permissions` filter defaults to `true`. REST reads of an options-page box which does not declare a `rest_read_capability` require the box's `capability` (`manage_options` when unset). Upstream defaults to `false`, which leaves those reads public. The related admin notice only loads on sites which return `false` from the filter before the box is created.
 * `wysiwyg`, `textarea`, `textarea_small` and `oembed` values are unslashed around `wp_kses_post()` on every WordPress version, as since 2.12.0.5. Upstream only does it on WordPress 7.2+.
 * `textarea_code` values stay slashed until they are stored, so they keep their backslashes, as since 2.12.0.5. Upstream strips the slashes. Upstream's rejection of non-scalar values is included.
 * Values saved through the REST API are still slashed before saving, as since 2.12.0.5. Options-page fields are now saved to the validated option key of the box, and the response still returns the stored options.
@@ -18,6 +19,7 @@ Merges upstream CMB2 2.13.0 through 2.13.6, listed below. This fork differs from
 
 ### Upgrading
 
+* Settings read through the `cmb2/v1` REST routes by visitors without the box's `capability` are no longer returned. To keep a box public, set `'rest_read_capability' => true` on it. To keep every options page public, use `add_filter( 'cmb2_rest_enforce_options_page_read_permissions', '__return_false' );`.
 * The bootstrap class is now `CMB2_Bootstrap_2136`. Update any code or tests which reference `CMB2_Bootstrap_2120`.
 * REST requests to the `cmb2/v1` field routes must name an `object_type` the box is registered for and, for options pages, one of the box's own option keys. Anything else returns a 400 error.
 

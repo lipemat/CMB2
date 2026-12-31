@@ -464,11 +464,12 @@ class Test_CMB2_REST_Controllers extends Test_CMB2_Rest_Base {
 	}
 
 	/**
-	 * By default (gate off), an options-page box read stays public, matching
-	 * CMB2's historical REST read behavior.
+	 * With the options-page read gate turned off, an options-page box read is
+	 * public, matching CMB2's historical REST read behavior.
 	 */
-	public function test_options_page_box_read_public_by_default() {
+	public function test_options_page_box_read_public_when_gate_disabled() {
 		$this->register_options_page_box();
+		add_filter( 'cmb2_rest_enforce_options_page_read_permissions', '__return_false' );
 
 		wp_set_current_user( 0 );
 		$url = '/' . CMB2_REST::NAME_SPACE . '/boxes/opts_box';
@@ -479,13 +480,12 @@ class Test_CMB2_REST_Controllers extends Test_CMB2_Rest_Base {
 	}
 
 	/**
-	 * When the options-page read gate is enabled, reads of an options-page box are
-	 * aligned with WordPress core's settings convention (gated behind the box
-	 * capability, defaulting to manage_options).
+	 * By default, reads of an options-page box are aligned with WordPress core's
+	 * settings convention (gated behind the box capability, defaulting to
+	 * manage_options).
 	 */
-	public function test_options_page_box_read_gated_when_enabled() {
+	public function test_options_page_box_read_gated_by_default() {
 		$this->register_options_page_box();
-		add_filter( 'cmb2_rest_enforce_options_page_read_permissions', '__return_true' );
 
 		$url = '/' . CMB2_REST::NAME_SPACE . '/boxes/opts_box';
 
@@ -502,11 +502,13 @@ class Test_CMB2_REST_Controllers extends Test_CMB2_Rest_Base {
 	/**
 	 * The same options-page read gate applies to field reads on the box.
 	 */
-	public function test_options_page_field_read_gated_when_enabled() {
+	public function test_options_page_field_read_gated_by_default() {
 		$this->register_options_page_box();
-		add_filter( 'cmb2_rest_enforce_options_page_read_permissions', '__return_true' );
 
 		$url = '/' . CMB2_REST::NAME_SPACE . '/boxes/opts_box/fields/opts_field';
+
+		wp_set_current_user( 0 );
+		$this->assertRequestResponseStatus( 'GET', $url, self::auth_required_code(), 'rest_forbidden' );
 
 		wp_set_current_user( $this->subscriber );
 		$this->assertRequestResponseStatus( 'GET', $url, self::auth_required_code(), 'rest_forbidden' );
@@ -516,12 +518,29 @@ class Test_CMB2_REST_Controllers extends Test_CMB2_Rest_Base {
 	}
 
 	/**
-	 * Non-options-page (post-object) box reads are unaffected by the options-page
-	 * gate, even when it is enabled.
+	 * By default, the fields collection of an options-page box serves no field to
+	 * users lacking the box capability.
 	 */
-	public function test_post_box_read_unchanged_when_options_page_gate_enabled() {
-		add_filter( 'cmb2_rest_enforce_options_page_read_permissions', '__return_true' );
+	public function test_options_page_fields_collection_gated_by_default() {
+		$this->register_options_page_box();
 
+		$request = new WP_REST_Request( 'GET', '/' . CMB2_REST::NAME_SPACE . '/boxes/opts_box/fields' );
+
+		wp_set_current_user( 0 );
+		$this->assertSame( array(), rest_do_request( $request )->get_data() );
+
+		wp_set_current_user( $this->subscriber );
+		$this->assertSame( array(), rest_do_request( $request )->get_data() );
+
+		wp_set_current_user( $this->administrator );
+		$this->assertArrayHasKey( 'opts_field', rest_do_request( $request )->get_data() );
+	}
+
+	/**
+	 * Non-options-page (post-object) box reads are unaffected by the options-page
+	 * gate, which is on by default.
+	 */
+	public function test_post_box_read_not_gated_by_default() {
 		wp_set_current_user( 0 );
 
 		$url = '/' . CMB2_REST::NAME_SPACE . '/boxes/test';
@@ -532,13 +551,12 @@ class Test_CMB2_REST_Controllers extends Test_CMB2_Rest_Base {
 	}
 
 	/**
-	 * With the options-page read gate enabled, the boxes collection still lists
-	 * public (post-object) boxes but omits gated options-page boxes for users
-	 * lacking the box capability; users with the capability see them listed.
+	 * By default, the boxes collection still lists public (post-object) boxes but
+	 * omits gated options-page boxes for users lacking the box capability; users
+	 * with the capability see them listed.
 	 */
 	public function test_boxes_collection_omits_gated_options_page_box() {
 		$this->register_options_page_box();
-		add_filter( 'cmb2_rest_enforce_options_page_read_permissions', '__return_true' );
 
 		$url = '/' . CMB2_REST::NAME_SPACE . '/boxes';
 
@@ -648,12 +666,13 @@ class Test_CMB2_REST_Controllers extends Test_CMB2_Rest_Base {
 	/**
 	 * `'box-capability'` gates reads behind the box's own `capability` property,
 	 * without naming (and so duplicating) it. It is an explicit declaration, so it
-	 * applies with the site-wide filter left off.
+	 * applies with the site-wide filter turned off.
 	 */
 	public function test_read_capability_prop_box_capability_gates_by_box_capability() {
 		$this->register_options_page_box( array(
 			'rest_read_capability' => 'box-capability',
 		) );
+		add_filter( 'cmb2_rest_enforce_options_page_read_permissions', '__return_false' );
 
 		$urls = array(
 			'/' . CMB2_REST::NAME_SPACE . '/boxes/opts_box',
@@ -673,12 +692,14 @@ class Test_CMB2_REST_Controllers extends Test_CMB2_Rest_Base {
 	}
 
 	/**
-	 * A capability string on the box gates field reads on that box, too.
+	 * A capability string on the box gates field reads on that box, too, with the
+	 * site-wide filter turned off.
 	 */
-	public function test_read_capability_prop_string_gates_field_reads_without_filter() {
+	public function test_read_capability_prop_string_gates_field_reads_when_gate_disabled() {
 		$this->register_options_page_box( array(
 			'rest_read_capability' => 'manage_options',
 		) );
+		add_filter( 'cmb2_rest_enforce_options_page_read_permissions', '__return_false' );
 
 		$url = '/' . CMB2_REST::NAME_SPACE . '/boxes/opts_box/fields/opts_field';
 
@@ -691,8 +712,8 @@ class Test_CMB2_REST_Controllers extends Test_CMB2_Rest_Base {
 
 	/**
 	 * A non-options-page box is gateable too, but only by explicitly declaring the
-	 * capability on the box: a capability string gates reads immediately, with the
-	 * site-wide filter left off.
+	 * capability on the box: a capability string gates reads immediately, whatever
+	 * the site-wide filter returns.
 	 */
 	public function test_read_capability_prop_string_gates_post_object_box_reads() {
 		$this->register_post_object_box( array(
@@ -722,8 +743,8 @@ class Test_CMB2_REST_Controllers extends Test_CMB2_Rest_Base {
 
 	/**
 	 * Without the prop, a non-options-page box keeps its public reads even when the
-	 * site-wide options-page filter is enabled (pinned by
-	 * test_post_box_read_unchanged_when_options_page_gate_enabled), and the
+	 * site-wide options-page filter is enabled (the default, pinned by
+	 * test_post_box_read_not_gated_by_default), and the
 	 * site-wide filter does not gate it either.
 	 */
 	public function test_read_capability_prop_unset_leaves_post_object_box_public() {
@@ -1204,12 +1225,11 @@ class Test_CMB2_REST_Controllers extends Test_CMB2_Rest_Base {
 	}
 
 	/**
-	 * With the options-page read gate enabled, reads of the box's own option key
-	 * are still gated by the box capability.
+	 * By default, reads naming the box's own option key are still gated by the box
+	 * capability.
 	 */
 	public function test_options_page_read_gate_applies_to_declared_option_key() {
 		$this->register_options_page_box();
-		add_filter( 'cmb2_rest_enforce_options_page_read_permissions', '__return_true' );
 
 		$params = array(
 			'object_type' => 'options-page',
