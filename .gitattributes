@@ -1,44 +1,63 @@
-# Export the same files as the wordpress.org plugin repository
-# Based on https://plugins.trac.wordpress.org/browser/cmb2/trunk
+# Files that should NOT ship in the distributed plugin.
+# Applies to `git archive`, GitHub release zips and Composer dist installs.
 
-.zip               export-ignore
-.git               export-ignore
-.agents/          export-ignore
-AGENTS.md         export-ignore
-.beads/          export-ignore
-.claude/          export-ignore
-.codex/           export-ignore
-.github/          export-ignore
-.gitignore        export-ignore
-.jshintrc         export-ignore
-.phpcs.xml.dist   export-ignore
-.rtlcssrc         export-ignore
-.scrutinizer.yml  export-ignore
-.travis.yml       export-ignore
-.wp-env-tests.json export-ignore
-.wp-env.json      export-ignore
-apigen            export-ignore
-Gruntfile.js      export-ignore
-node_modules      export-ignore
-package.json      export-ignore
-package-lock.json export-ignore
-phpunit.xml       export-ignore
-phpunit.xml.dist  export-ignore
-playwright.config.js export-ignore
-scripts/          export-ignore
-tests             export-ignore
-tools/            export-ignore
-composer.json     export-ignore
-composer.lock     export-ignore
-coverage.clover   export-ignore
-cypress.json      export-ignore
-Dockunit.json     export-ignore
-.idea             export-ignore
-NOTES.md          export-ignore
-readme.md         export-ignore
-README.md         export-ignore
-README.txt        export-ignore
-readme.txt        export-ignore
-yarn.lock         export-ignore
-CODE_OF_CONDUCT.md export-ignore
-CONTRIBUTING.md   export-ignore
+# Version control / CI
+.git                  export-ignore
+.github               export-ignore
+.gitignore            export-ignore
+.gitattributes        export-ignore
+.editorconfig         export-ignore
+.travis.yml           export-ignore
+.scrutinizer.yml      export-ignore
+.idea                 export-ignore
+
+# Agent / AI tooling (dev-only)
+.agents               export-ignore
+.claude               export-ignore
+.codex                export-ignore
+.beads                export-ignore
+.cursorrules          export-ignore
+.copilot              export-ignore
+AGENTS.md             export-ignore
+CLAUDE.md             export-ignore
+CONVENTIONS.md        export-ignore
+
+# Dependencies (installed locally, never shipped)
+node_modules          export-ignore
+vendor                export-ignore
+composer.json         export-ignore
+composer.lock         export-ignore
+package.json          export-ignore
+package-lock.json     export-ignore
+yarn.lock             export-ignore
+
+# Build / lint / test tooling and config
+scripts               export-ignore
+tools                 export-ignore
+tests                 export-ignore
+phpunit.xml           export-ignore
+phpunit.xml.dist      export-ignore
+.phpcs.xml.dist       export-ignore
+.rtlcssrc             export-ignore
+eslint.config.mjs     export-ignore
+playwright.config.js  export-ignore
+.wp-env.json          export-ignore
+.wp-env-tests.json    export-ignore
+.env.local.example    export-ignore
+coverage.clover       export-ignore
+Gruntfile.js          export-ignore
+apigen                export-ignore
+Dockunit.json         export-ignore
+cypress.json          export-ignore
+
+# Project docs
+NOTES.md              export-ignore
+readme.md             export-ignore
+README.md             export-ignore
+README.txt            export-ignore
+readme.txt            export-ignore
+CODE_OF_CONDUCT.md    export-ignore
+CONTRIBUTING.md       export-ignore
+
+# Stray archives
+.zip                  export-ignore

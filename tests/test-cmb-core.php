@@ -111,6 +111,8 @@ class Test_CMB2_Core extends CMB2TestCase {
 			'fields'           => array(),
 			'hookup'           => true,
 			'show_in_rest'     => false,
+			'rest_read_capability' => null, // Declares how REST reads of this box are permissioned.
+			'rest_enforce_user_read_permissions' => null, // Whether REST reads of a user follow core's user read permissions.
 			'save_fields'      => true, // Will not save during hookup if false
 			'closed'           => false, // Default to metabox being closed?
 			'taxonomies'       => array(),
@@ -542,7 +544,7 @@ class Test_CMB2_Core extends CMB2TestCase {
 									<label for="group_field_0_test_file">Name</label>
 								</div>
 								<div class="cmb-td">
-									<input type="text" class="cmb2-upload-file regular-text" name="group_field[0][test_file]" id="group_field_0_test_file" value="" size="45" data-previewsize=\'[350,350]\' data-sizename=\'large\' data-queryargs=\'\' data-hash=\'2fvuslh3crdg\'/>
+									<input type="text" class="cmb2-upload-file regular-text" name="group_field[0][test_file]" id="group_field_0_test_file" value="" size="45" data-label=\'Use this file\' data-previewsize=\'[350,350]\' data-sizename=\'large\' data-queryargs=\'\' data-hash=\'2fvuslh3crdg\'/>
 									<input class="cmb2-upload-button button-secondary" type="button" value="Add or Upload File" />
 									<input type="hidden" class="cmb2-upload-file-id" name="group_field[0][test_file_id]" id="group_field_0_test_file_id" value=""/>
 									<div id="group_field_0_test_file-status" class="cmb2-media-status">

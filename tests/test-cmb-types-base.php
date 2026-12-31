@@ -232,6 +232,17 @@ abstract class Test_CMB2_Types_Base extends CMB2TestCase {
 	}
 
 	/**
+	 * Taxonomy options use term ids as values, and `1` for `checked`.
+	 */
+	protected function taxonomy_markup( string $html ): string {
+		foreach ( get_terms( array( 'taxonomy' => 'category', 'hide_empty' => false ) ) as $term ) {
+			$html = str_replace( 'value="' . $term->slug . '"', 'value="' . $term->term_id . '"', $html );
+		}
+
+		return str_replace( 'checked="checked"', 'checked="1"', $html );
+	}
+
+	/**
 	 * Test Callbacks
 	 */
 
@@ -281,5 +292,9 @@ abstract class Test_CMB2_Types_Base extends CMB2TestCase {
 class Test_CMB2_JS extends CMB2_JS {
 	public static function dependencies() {
 		return parent::$dependencies;
+	}
+
+	public static function set_dependencies( array $dependencies ) {
+		parent::$dependencies = $dependencies;
 	}
 }

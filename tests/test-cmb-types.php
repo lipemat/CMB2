@@ -79,15 +79,15 @@ class Test_CMB2_Types extends Test_CMB2_Types_Base {
 								<input type="text" class="regular-text" name="field_test_field[0]" id="field_test_field_0" data-iterator="0" value="" data-hash=\'7pbortq7uk50\'/>
 							</div>
 							<div class="cmb-td cmb-remove-row">
-								<button type="button" class="button-secondary cmb-remove-row-button" title="' . esc_attr__( 'Remove Row', 'cmb2' ) . '">' . esc_html__( 'Remove', 'cmb2' ) . '</button>
+								<button type="button" class="button-secondary cmb-remove-row-button" title="' . esc_attr__( 'Remove Row', 'cmb2' ) . '"><span class="dashicons dashicons-no-alt"></span></button>
 							</div>
 						</div>
 						<div class="cmb-row empty-row hidden">
 							<div class="cmb-td">
-								<input type="text" class="regular-text" name="field_test_field[1]" id="field_test_field_1" data-iterator="1" value="" data-hash=\'7pbortq7uk50\'/>
+								<input type="text" class="regular-text" name="field_test_field[1]" id="field_test_field_1" data-iterator="1" value="" data-hash=\'7pbortq7uk50\' disabled="disabled" data-cmb2-template=\'1\'/>
 							</div>
 							<div class="cmb-td cmb-remove-row">
-								<button type="button" class="button-secondary cmb-remove-row-button" title="' . esc_attr__( 'Remove Row', 'cmb2' ) . '">' . esc_html__( 'Remove', 'cmb2' ) . '</button>
+								<button type="button" class="button-secondary cmb-remove-row-button" title="' . esc_attr__( 'Remove Row', 'cmb2' ) . '"><span class="dashicons dashicons-no-alt"></span></button>
 							</div>
 						</div>
 					</div>
@@ -100,6 +100,106 @@ class Test_CMB2_Types extends Test_CMB2_Types_Base {
 		';
 
 		$this->assertHTMLstringsAreEqual( $expected_field, $this->render_field( $field ) );
+	}
+
+	public function test_repeatable_field_renders_zero_value_row() {
+		$this->field_test['fields'][0]['repeatable'] = true;
+		$cmb   = new CMB2( $this->field_test );
+		$field = cmb2_get_field( $this->field_test['id'], 'field_test_field', $this->post_id );
+
+		$field->save_field( array( 'a', '0', 'b' ) );
+		$html = $this->render_field( $field );
+
+		// Rows 0-2 are the saved rows. Row 3 is the hidden empty-row template.
+		$this->assertStringContainsString( 'name="field_test_field[1]" id="field_test_field_1" data-iterator="1" value="0"', $html );
+		$this->assertStringContainsString( 'name="field_test_field[2]" id="field_test_field_2" data-iterator="2" value="b"', $html );
+		$this->assertStringContainsString( 'name="field_test_field[3]" id="field_test_field_3" data-iterator="3" value=""', $html );
+	}
+
+	/**
+	 * The hidden empty-row template must not be submitted with the form, or its
+	 * value (a '0' default, or the first select option) is saved as a new row.
+	 */
+	public function test_repeatable_field_form_save_does_not_add_template_row() {
+		$tests = array(
+			array( array( 'type' => 'select', 'options' => array( 'No', 'Yes' ) ), array( '1' ) ),
+			array( array( 'type' => 'select', 'options' => array( 'a' => 'A', 'b' => 'B' ) ), array( 'b' ) ),
+			array( array( 'type' => 'text', 'default' => '0' ), array( 'a' ) ),
+			array( array( 'type' => 'select', 'options' => array( 'No', 'Yes' ), 'attributes' => array( 'disabled' => false ) ), array( '1' ) ),
+		);
+
+		foreach ( $tests as $test ) {
+			list( $args, $saved ) = $test;
+
+			delete_post_meta( $this->post_id, 'field_test_field' );
+			$this->field_test['fields'][0] = array_merge( $this->field_test['fields'][0], $args, array( 'repeatable' => true ) );
+			$cmb   = new CMB2( $this->field_test );
+			$field = cmb2_get_field( $this->field_test['id'], 'field_test_field', $this->post_id );
+
+			$field->save_field( $saved );
+			$field->save_field( $this->posted_values( $this->render_field( $field ), 'field_test_field' ) );
+
+			$this->assertSame( $saved, $field->get_data(), $args['type'] );
+		}
+	}
+
+	/**
+	 * Returns the values a browser would submit for a field's inputs.
+	 *
+	 * @param string $html Rendered field markup.
+	 * @param string $name Field name.
+	 * @return array
+	 */
+	protected function posted_values( $html, $name ) {
+		$doc = new DOMDocument();
+		libxml_use_internal_errors( true );
+		$doc->loadHTML( $html );
+		libxml_clear_errors();
+
+		$xpath  = new DOMXPath( $doc );
+		$values = array();
+		foreach ( $xpath->query( '//*[starts-with(@name, "' . $name . '[") and not(@disabled)]' ) as $el ) {
+			if ( 'select' === $el->nodeName ) {
+				$option   = $xpath->query( './/option[@selected]', $el )->item( 0 );
+				$option   = $option ? $option : $xpath->query( './/option', $el )->item( 0 );
+				$values[] = $option->getAttribute( 'value' );
+			} else {
+				$values[] = $el->getAttribute( 'value' );
+			}
+		}
+
+		return $values;
+	}
+
+	/**
+	 * Verifies that the repeatable-field wrapper's id and data-selector attributes
+	 * are passed through esc_attr() before output.
+	 *
+	 * Without esc_attr(), a field id containing a double-quote would break the HTML
+	 * attribute boundary in the rendered wrapper, producing malformed markup.
+	 *
+	 * @see CMB2_Types::render_repeatable_field()
+	 */
+	public function test_repeatable_field_id_attribute_is_escaped() {
+		$this->field_test['fields'][0]['repeatable'] = true;
+		$cmb   = new CMB2( $this->field_test );
+		$field = cmb2_get_field( $this->field_test['id'], $this->field_test['fields'][0]['id'], $this->post_id );
+		$this->assertInstanceOf( 'CMB2_Field', $field );
+
+		// Override the field id to include a double-quote — esc_attr() encodes it as &quot;.
+		// Without esc_attr() in render_repeatable_field() this would appear raw in the
+		// id/data-selector attribute value and break the HTML attribute boundary.
+		$field->args['id'] = 'field"xss';
+
+		$html             = $this->render_field( $field );
+		$escaped_table_id = esc_attr( 'field"xss_repeat' );  // 'field&quot;xss_repeat'
+
+		// The wrapper id attribute must contain the esc_attr()-encoded value.
+		$this->assertStringContainsString( 'id="' . $escaped_table_id . '"', $html );
+		// The add-row button's data-selector must also use the escaped value.
+		$this->assertStringContainsString( 'data-selector="' . $escaped_table_id . '"', $html );
+		// The raw double-quote MUST NOT appear unescaped inside the attribute value.
+		$this->assertStringNotContainsString( 'id="field"xss_repeat"', $html );
 	}
 
 	public function test_field_options_cb() {
@@ -382,6 +482,10 @@ class Test_CMB2_Types extends Test_CMB2_Types_Base {
 		$field->save_field( '0' );
 		$this->assertEquals( '', get_post_meta( $this->post_id, $this->text_type_field['id'], 1 ) );
 
+		// An empty money field is still removed, not saved as 0.00.
+		$field->save_field( '' );
+		$this->assertFalse( metadata_exists( 'post', $this->post_id, $this->text_type_field['id'] ) );
+
 	}
 
 	public function test_textarea_small_field() {
@@ -400,6 +504,102 @@ class Test_CMB2_Types extends Test_CMB2_Types_Base {
 		$this->assertHTMLstringsAreEqual(
 			'<pre><textarea class="' . $classes . '" name="field_test_field" id="field_test_field" cols="60" rows="10" data-hash=\'4lavrjdps2t0\'></textarea></pre><p class="cmb2-metabox-description">This is a description</p>',
 			$this->capture_render( array( $this->get_field_type_object( 'textarea_code' ), 'render' ) )
+		);
+	}
+
+	public function test_textarea_code_sanitization_preserves_valid_code() {
+		$field     = $this->get_field_object( 'textarea_code' );
+		$value     = '<?php echo "&lt;strong&gt;CMB2&lt;/strong&gt;"; ?>';
+		$sanitizer = new CMB2_Sanitize( $field, wp_slash( $value ) );
+
+		$this->assertSame( wp_slash( '<?php echo "<strong>CMB2</strong>"; ?>' ), $sanitizer->textarea_code() );
+	}
+
+	public function test_textarea_code_sanitization_rejects_non_scalar_values() {
+		$field     = $this->get_field_object( 'textarea_code' );
+		$sanitizer = new CMB2_Sanitize( $field, array( 'unexpected' ) );
+
+		$this->assertSame( '', $sanitizer->textarea_code() );
+	}
+
+	public function test_textarea_sanitization_keeps_attributes_of_slashed_input() {
+		$field     = $this->get_field_object( 'wysiwyg' );
+		$html      = '<p><a class="notice" href="https://example.org/?a=1&amp;b=2">L\'ufficio</a></p>';
+		$sanitizer = new CMB2_Sanitize( $field, wp_slash( $html ) );
+
+		// The metadata API unslashes on save, so compare the unslashed result.
+		$this->assertSame( $html, wp_unslash( $sanitizer->textarea() ) );
+	}
+
+	public function test_textarea_sanitization_keeps_backslashes() {
+		$field     = $this->get_field_object( 'wysiwyg' );
+		$html      = '<p>C:\Documents\School</p>';
+		$sanitizer = new CMB2_Sanitize( $field, wp_slash( $html ) );
+
+		$this->assertSame( $html, wp_unslash( $sanitizer->textarea() ) );
+	}
+
+	/**
+	 * Saves the way a form submission does, and reads back what was stored.
+	 *
+	 * @dataProvider data_html_field_storage
+	 */
+	public function test_html_fields_store_submitted_attributes( $object_type ) {
+		$html      = '<p class="a b"><a href="https://example.org/?a=1&amp;b=2" title="Home page">L\'ufficio</a> "C:\Docs"</p><p title="C:\Docs\\">x</p>';
+		$object_id = 'post' === $object_type ? $this->factory->post->create() : 'cmb2_html_fields_test';
+
+		$cmb = new CMB2( array(
+			'id'           => 'html_fields_test',
+			'object_types' => array( $object_type ),
+			'fields'       => array(
+				'area'   => array( 'id' => 'area', 'type' => 'textarea' ),
+				'small'  => array( 'id' => 'small', 'type' => 'textarea_small' ),
+				'editor' => array( 'id' => 'editor', 'type' => 'wysiwyg' ),
+				'embed'  => array( 'id' => 'embed', 'type' => 'oembed' ),
+				'rows'   => array( 'id' => 'rows', 'type' => 'textarea', 'repeatable' => true ),
+				'group'  => array(
+					'id'     => 'group',
+					'type'   => 'group',
+					'fields' => array(
+						'editor' => array( 'id' => 'editor', 'type' => 'wysiwyg' ),
+						'rows'   => array( 'id' => 'rows', 'type' => 'textarea', 'repeatable' => true ),
+					),
+				),
+			),
+		) );
+
+		$values = array(
+			'area'   => $html,
+			'small'  => $html,
+			'editor' => $html,
+			'embed'  => $html,
+			'rows'   => array( $html, $html ),
+			'group'  => array(
+				array(
+					'editor' => $html,
+					'rows'   => array( $html ),
+				),
+			),
+		);
+
+		// Corruption compounds on each save, so save more than once.
+		$cmb->save_fields( $object_id, $object_type, wp_slash( $values ) );
+		$cmb->save_fields( $object_id, $object_type, wp_slash( $values ) );
+
+		$stored = array();
+		foreach ( array_keys( $values ) as $key ) {
+			$stored[ $key ] = 'post' === $object_type
+				? get_post_meta( $object_id, $key, true )
+				: cmb2_get_option( $object_id, $key );
+		}
+
+		$this->assertSame( $values, $stored );
+	}
+
+	public function data_html_field_storage() {
+		return array(
+			'post meta'    => array( 'post' ),
+			'options page' => array( 'options-page' ),
 		);
 	}
 
@@ -430,6 +630,55 @@ class Test_CMB2_Types extends Test_CMB2_Types_Base {
 			<p class="cmb2-metabox-description">This is a description</p>',
 			$this->capture_render( array( $type, 'render' ) )
 		);
+	}
+
+	protected function get_group_wysiwyg_field( $stored ) {
+		$cmb = new_cmb2_box( array(
+			'id'           => 'group_wysiwyg_box',
+			'object_types' => array( 'post' ),
+		) );
+		$group_id = $cmb->add_field( array(
+			'id'   => 'group_wysiwyg',
+			'type' => 'group',
+		) );
+		$sub_field = array(
+			'id'   => 'txt',
+			'type' => 'wysiwyg',
+		);
+		$cmb->add_group_field( $group_id, $sub_field );
+
+		update_post_meta( $this->post_id, 'group_wysiwyg', array( array( 'txt' => $stored ) ) );
+		$cmb->object_id( $this->post_id );
+
+		$group        = $cmb->get_field( 'group_wysiwyg' );
+		$group->index = 0;
+
+		return $cmb->get_field( $sub_field, $group );
+	}
+
+	public function test_group_wysiwyg_placeholder_value_is_textarea_escaped() {
+		// Rendering a grouped wysiwyg registers script dependencies in static state that test_js_dependencies() would otherwise see.
+		$dependencies = Test_CMB2_JS::dependencies();
+
+		$stored = '&lt;/textarea&gt;<b>bold</b></textarea>';
+		$field  = $this->get_group_wysiwyg_field( $stored );
+
+		$output = $this->capture_render( array( $this->get_field_type_object( $field ), 'render' ) );
+
+		Test_CMB2_JS::set_dependencies( $dependencies );
+
+		$this->assertStringContainsString( esc_textarea( $stored ) . '</textarea>', $output );
+		$this->assertStringNotContainsString( '<b>bold</b>', $output );
+	}
+
+	public function test_group_wysiwyg_template_escapes_value_slot() {
+		$field = $this->get_group_wysiwyg_field( 'value' );
+		$type  = new CMB2_Type_Wysiwyg( $this->get_field_type_object( $field ) );
+
+		$template = $this->capture_render( array( $type, 'add_wysiwyg_template_for_group' ) );
+
+		$this->assertStringContainsString( '>{{ data.value }}</textarea>', $template );
+		$this->assertStringNotContainsString( '{{{ data.value }}}', $template );
 	}
 
 	public function test_text_date_timestamp_field_after_value_update() {
@@ -540,6 +789,30 @@ class Test_CMB2_Types extends Test_CMB2_Types_Base {
 				'render',
 			) )
 		);
+	}
+
+	public function test_colorpicker_field_alpha_option_renders_v3_attribute() {
+		// Rendering an alpha field registers a script dependency in static state that test_js_dependencies() would otherwise see.
+		$dependencies = Test_CMB2_JS::dependencies();
+
+		$html = $this->capture_render( array(
+			$this->get_field_type_object( array(
+				'type'    => 'colorpicker',
+				'options' => array( 'alpha' => true ),
+			) ),
+			'render',
+		) );
+
+		Test_CMB2_JS::set_dependencies( $dependencies );
+
+		$this->assertStringContainsString( "data-alpha-enabled='true'", $html );
+		$this->assertStringNotContainsString( 'data-alpha=', $html );
+	}
+
+	public function test_colorpicker_field_without_alpha_option_omits_alpha_attributes() {
+		$html = $this->capture_render( array( $this->get_field_type_object( 'colorpicker' ), 'render' ) );
+
+		$this->assertStringNotContainsString( 'data-alpha', $html );
 	}
 
 	public function test_title_field() {
@@ -734,7 +1007,7 @@ class Test_CMB2_Types extends Test_CMB2_Types_Base {
 		$field = $this->get_field_object( $args );
 
 		$this->assertHTMLstringsAreEqual(
-			'<select class="cmb2_select" name="options_test_field" id="options_test_field" data-hash=\'4m4sm12idu40\'><option value="" >None</option><option value="number_2" >number_2</option><option value="test_category" selected=\'selected\'>test_category</option><option value="uncategorized" >Uncategorized</option></select><p class="cmb2-metabox-description">This is a description</p>',
+			$this->taxonomy_markup( '<select class="cmb2_select" name="options_test_field" id="options_test_field" data-hash=\'4m4sm12idu40\'><option value="" >None</option><option value="number_2" >number_2</option><option value="test_category" selected=\'selected\'>test_category</option><option value="uncategorized" >Uncategorized</option></select><p class="cmb2-metabox-description">This is a description</p>' ),
 			$this->capture_render( array( $this->get_field_type_object( $field ), 'render' ) )
 		);
 	}
@@ -804,7 +1077,7 @@ class Test_CMB2_Types extends Test_CMB2_Types_Base {
 		$field = $this->get_field_object( $args );
 
 		$this->assertHTMLstringsAreEqual(
-			'<ul class="cmb2-radio-list cmb2-list"><li><input type="radio" class="cmb2-option" name="field_test_field" id="field_test_field1" value="" data-hash=\'4lavrjdps2t0\'/><label for="field_test_field1">None</label></li><li><input type="radio" class="cmb2-option" name="field_test_field" id="field_test_field2" value="number_2" data-hash=\'4lavrjdps2t0\'/><label for="field_test_field2">number_2</label></li><li><input type="radio" class="cmb2-option" name="field_test_field" id="field_test_field3" value="test_category" checked="checked" data-hash=\'4lavrjdps2t0\'/><label for="field_test_field3">test_category</label></li><li><input type="radio" class="cmb2-option" name="field_test_field" id="field_test_field4" value="uncategorized" data-hash=\'4lavrjdps2t0\'/><label for="field_test_field4">Uncategorized</label></li></ul><p class="cmb2-metabox-description">This is a description</p>',
+			$this->taxonomy_markup( '<ul class="cmb2-radio-list cmb2-list"><li><input type="radio" class="cmb2-option" name="field_test_field" id="field_test_field1" value="" data-hash=\'4lavrjdps2t0\'/><label for="field_test_field1">None</label></li><li><input type="radio" class="cmb2-option" name="field_test_field" id="field_test_field2" value="number_2" data-hash=\'4lavrjdps2t0\'/><label for="field_test_field2">number_2</label></li><li><input type="radio" class="cmb2-option" name="field_test_field" id="field_test_field3" value="test_category" checked="checked" data-hash=\'4lavrjdps2t0\'/><label for="field_test_field3">test_category</label></li><li><input type="radio" class="cmb2-option" name="field_test_field" id="field_test_field4" value="uncategorized" data-hash=\'4lavrjdps2t0\'/><label for="field_test_field4">Uncategorized</label></li></ul><p class="cmb2-metabox-description">This is a description</p>' ),
 			$this->capture_render( array(
 				$this->get_field_type_object( array(
 					'type' => 'taxonomy_radio',
@@ -826,7 +1099,7 @@ class Test_CMB2_Types extends Test_CMB2_Types_Base {
 			'taxonomy' => 'category',
 		) );
 		$this->assertHTMLstringsAreEqual(
-			'<ul class="cmb2-radio-list cmb2-list"><li><input type="radio" class="cmb2-option" name="field_test_field" id="field_test_field1" value="" data-hash=\'4lavrjdps2t0\'/><label for="field_test_field1">None</label></li><li><input type="radio" class="cmb2-option" name="field_test_field" id="field_test_field2" value="number_2" data-hash=\'4lavrjdps2t0\'/><label for="field_test_field2">number_2</label></li><li><input type="radio" class="cmb2-option" name="field_test_field" id="field_test_field3" value="test_category" checked="checked" data-hash=\'4lavrjdps2t0\'/><label for="field_test_field3">test_category</label></li><li><input type="radio" class="cmb2-option" name="field_test_field" id="field_test_field4" value="uncategorized" data-hash=\'4lavrjdps2t0\'/><label for="field_test_field4">Uncategorized</label></li></ul><p class="cmb2-metabox-description">This is a description</p>',
+			$this->taxonomy_markup( '<ul class="cmb2-radio-list cmb2-list"><li><input type="radio" class="cmb2-option" name="field_test_field" id="field_test_field1" value="" data-hash=\'4lavrjdps2t0\'/><label for="field_test_field1">None</label></li><li><input type="radio" class="cmb2-option" name="field_test_field" id="field_test_field2" value="number_2" data-hash=\'4lavrjdps2t0\'/><label for="field_test_field2">number_2</label></li><li><input type="radio" class="cmb2-option" name="field_test_field" id="field_test_field3" value="test_category" checked="checked" data-hash=\'4lavrjdps2t0\'/><label for="field_test_field3">test_category</label></li><li><input type="radio" class="cmb2-option" name="field_test_field" id="field_test_field4" value="uncategorized" data-hash=\'4lavrjdps2t0\'/><label for="field_test_field4">Uncategorized</label></li></ul><p class="cmb2-metabox-description">This is a description</p>' ),
 			$this->capture_render( array( $type, 'render' ) )
 		);
 
@@ -844,7 +1117,7 @@ class Test_CMB2_Types extends Test_CMB2_Types_Base {
 			'taxonomy' => 'category',
 		) );
 		$this->assertHTMLstringsAreEqual(
-			'<ul class="cmb2-radio-list cmb2-list"><li><input type="radio" class="cmb2-option" name="field_test_field" id="field_test_field1" value="" data-hash=\'4lavrjdps2t0\'/><label for="field_test_field1">None</label></li><li><input type="radio" class="cmb2-option" name="field_test_field" id="field_test_field2" value="number_2" data-hash=\'4lavrjdps2t0\'/><label for="field_test_field2">number_2</label></li><li><input type="radio" class="cmb2-option" name="field_test_field" id="field_test_field3" value="test_category" checked="checked" data-hash=\'4lavrjdps2t0\'/><label for="field_test_field3">test_category</label></li><li><input type="radio" class="cmb2-option" name="field_test_field" id="field_test_field4" value="test_category0" data-hash=\'4lavrjdps2t0\'/><label for="field_test_field4">test_category0</label></li><li class="cmb2-indented-hierarchy"><ul><li><input type="radio" class="cmb2-option" name="field_test_field" id="field_test_field5" value="test_category00" data-hash=\'4lavrjdps2t0\'/><label for="field_test_field5">test_category00</label></li><li class="cmb2-indented-hierarchy"><ul><li><input type="radio" class="cmb2-option" name="field_test_field" id="field_test_field6" value="test_category000" data-hash=\'4lavrjdps2t0\'/><label for="field_test_field6">test_category000</label></li></ul></li><li><input type="radio" class="cmb2-option" name="field_test_field" id="field_test_field7" value="test_category01" data-hash=\'4lavrjdps2t0\'/><label for="field_test_field7">test_category01</label></li><li class="cmb2-indented-hierarchy"><ul><li><input type="radio" class="cmb2-option" name="field_test_field" id="field_test_field8" value="test_category010" data-hash=\'4lavrjdps2t0\'/><label for="field_test_field8">test_category010</label></li></ul></li></ul></li><li><input type="radio" class="cmb2-option" name="field_test_field" id="field_test_field9" value="test_category1" data-hash=\'4lavrjdps2t0\'/><label for="field_test_field9">test_category1</label></li><li class="cmb2-indented-hierarchy"><ul><li><input type="radio" class="cmb2-option" name="field_test_field" id="field_test_field10" value="test_category10" data-hash=\'4lavrjdps2t0\'/><label for="field_test_field10">test_category10</label></li><li class="cmb2-indented-hierarchy"><ul><li><input type="radio" class="cmb2-option" name="field_test_field" id="field_test_field11" value="test_category100" data-hash=\'4lavrjdps2t0\'/><label for="field_test_field11">test_category100</label></li></ul></li><li><input type="radio" class="cmb2-option" name="field_test_field" id="field_test_field12" value="test_category11" data-hash=\'4lavrjdps2t0\'/><label for="field_test_field12">test_category11</label></li><li class="cmb2-indented-hierarchy"><ul><li><input type="radio" class="cmb2-option" name="field_test_field" id="field_test_field13" value="test_category110" data-hash=\'4lavrjdps2t0\'/><label for="field_test_field13">test_category110</label></li></ul></li></ul></li><li><input type="radio" class="cmb2-option" name="field_test_field" id="field_test_field14" value="test_category2" data-hash=\'4lavrjdps2t0\'/><label for="field_test_field14">test_category2</label></li><li class="cmb2-indented-hierarchy"><ul><li><input type="radio" class="cmb2-option" name="field_test_field" id="field_test_field15" value="test_category20" data-hash=\'4lavrjdps2t0\'/><label for="field_test_field15">test_category20</label></li><li class="cmb2-indented-hierarchy"><ul><li><input type="radio" class="cmb2-option" name="field_test_field" id="field_test_field16" value="test_category200" data-hash=\'4lavrjdps2t0\'/><label for="field_test_field16">test_category200</label></li></ul></li><li><input type="radio" class="cmb2-option" name="field_test_field" id="field_test_field17" value="test_category21" data-hash=\'4lavrjdps2t0\'/><label for="field_test_field17">test_category21</label></li><li class="cmb2-indented-hierarchy"><ul><li><input type="radio" class="cmb2-option" name="field_test_field" id="field_test_field18" value="test_category210" data-hash=\'4lavrjdps2t0\'/><label for="field_test_field18">test_category210</label></li></ul></li></ul></li><li><input type="radio" class="cmb2-option" name="field_test_field" id="field_test_field19" value="uncategorized" data-hash=\'4lavrjdps2t0\'/><label for="field_test_field19">Uncategorized</label></li></ul><p class="cmb2-metabox-description">This is a description</p>',
+			$this->taxonomy_markup( '<ul class="cmb2-radio-list cmb2-list"><li><input type="radio" class="cmb2-option" name="field_test_field" id="field_test_field1" value="" data-hash=\'4lavrjdps2t0\'/><label for="field_test_field1">None</label></li><li><input type="radio" class="cmb2-option" name="field_test_field" id="field_test_field2" value="number_2" data-hash=\'4lavrjdps2t0\'/><label for="field_test_field2">number_2</label></li><li><input type="radio" class="cmb2-option" name="field_test_field" id="field_test_field3" value="test_category" checked="checked" data-hash=\'4lavrjdps2t0\'/><label for="field_test_field3">test_category</label></li><li><input type="radio" class="cmb2-option" name="field_test_field" id="field_test_field4" value="test_category0" data-hash=\'4lavrjdps2t0\'/><label for="field_test_field4">test_category0</label></li><li class="cmb2-indented-hierarchy"><ul><li><input type="radio" class="cmb2-option" name="field_test_field" id="field_test_field5" value="test_category00" data-hash=\'4lavrjdps2t0\'/><label for="field_test_field5">test_category00</label></li><li class="cmb2-indented-hierarchy"><ul><li><input type="radio" class="cmb2-option" name="field_test_field" id="field_test_field6" value="test_category000" data-hash=\'4lavrjdps2t0\'/><label for="field_test_field6">test_category000</label></li></ul></li><li><input type="radio" class="cmb2-option" name="field_test_field" id="field_test_field7" value="test_category01" data-hash=\'4lavrjdps2t0\'/><label for="field_test_field7">test_category01</label></li><li class="cmb2-indented-hierarchy"><ul><li><input type="radio" class="cmb2-option" name="field_test_field" id="field_test_field8" value="test_category010" data-hash=\'4lavrjdps2t0\'/><label for="field_test_field8">test_category010</label></li></ul></li></ul></li><li><input type="radio" class="cmb2-option" name="field_test_field" id="field_test_field9" value="test_category1" data-hash=\'4lavrjdps2t0\'/><label for="field_test_field9">test_category1</label></li><li class="cmb2-indented-hierarchy"><ul><li><input type="radio" class="cmb2-option" name="field_test_field" id="field_test_field10" value="test_category10" data-hash=\'4lavrjdps2t0\'/><label for="field_test_field10">test_category10</label></li><li class="cmb2-indented-hierarchy"><ul><li><input type="radio" class="cmb2-option" name="field_test_field" id="field_test_field11" value="test_category100" data-hash=\'4lavrjdps2t0\'/><label for="field_test_field11">test_category100</label></li></ul></li><li><input type="radio" class="cmb2-option" name="field_test_field" id="field_test_field12" value="test_category11" data-hash=\'4lavrjdps2t0\'/><label for="field_test_field12">test_category11</label></li><li class="cmb2-indented-hierarchy"><ul><li><input type="radio" class="cmb2-option" name="field_test_field" id="field_test_field13" value="test_category110" data-hash=\'4lavrjdps2t0\'/><label for="field_test_field13">test_category110</label></li></ul></li></ul></li><li><input type="radio" class="cmb2-option" name="field_test_field" id="field_test_field14" value="test_category2" data-hash=\'4lavrjdps2t0\'/><label for="field_test_field14">test_category2</label></li><li class="cmb2-indented-hierarchy"><ul><li><input type="radio" class="cmb2-option" name="field_test_field" id="field_test_field15" value="test_category20" data-hash=\'4lavrjdps2t0\'/><label for="field_test_field15">test_category20</label></li><li class="cmb2-indented-hierarchy"><ul><li><input type="radio" class="cmb2-option" name="field_test_field" id="field_test_field16" value="test_category200" data-hash=\'4lavrjdps2t0\'/><label for="field_test_field16">test_category200</label></li></ul></li><li><input type="radio" class="cmb2-option" name="field_test_field" id="field_test_field17" value="test_category21" data-hash=\'4lavrjdps2t0\'/><label for="field_test_field17">test_category21</label></li><li class="cmb2-indented-hierarchy"><ul><li><input type="radio" class="cmb2-option" name="field_test_field" id="field_test_field18" value="test_category210" data-hash=\'4lavrjdps2t0\'/><label for="field_test_field18">test_category210</label></li></ul></li></ul></li><li><input type="radio" class="cmb2-option" name="field_test_field" id="field_test_field19" value="uncategorized" data-hash=\'4lavrjdps2t0\'/><label for="field_test_field19">Uncategorized</label></li></ul><p class="cmb2-metabox-description">This is a description</p>' ),
 			$this->capture_render( array( $type, 'render' ) )
 		);
 
@@ -853,7 +1126,7 @@ class Test_CMB2_Types extends Test_CMB2_Types_Base {
 
 	public function test_taxonomy_multicheck_field() {
 		$this->assertHTMLstringsAreEqual(
-			'<ul class="cmb2-checkbox-list cmb2-list"><li><input type="checkbox" class="cmb2-option" name="field_test_field[]" id="field_test_field1" value="number_2" data-hash=\'4lavrjdps2t0\'/><label for="field_test_field1">number_2</label></li><li><input type="checkbox" class="cmb2-option" name="field_test_field[]" id="field_test_field2" value="test_category" checked="checked" data-hash=\'4lavrjdps2t0\'/><label for="field_test_field2">test_category</label></li><li><input type="checkbox" class="cmb2-option" name="field_test_field[]" id="field_test_field3" value="uncategorized" data-hash=\'4lavrjdps2t0\'/><label for="field_test_field3">Uncategorized</label></li></ul><p class="cmb2-metabox-description">This is a description</p>',
+			$this->taxonomy_markup( '<ul class="cmb2-checkbox-list cmb2-list"><li><input type="checkbox" class="cmb2-option" name="field_test_field[]" id="field_test_field1" value="number_2" data-hash=\'4lavrjdps2t0\'/><label for="field_test_field1">number_2</label></li><li><input type="checkbox" class="cmb2-option" name="field_test_field[]" id="field_test_field2" value="test_category" checked="checked" data-hash=\'4lavrjdps2t0\'/><label for="field_test_field2">test_category</label></li><li><input type="checkbox" class="cmb2-option" name="field_test_field[]" id="field_test_field3" value="uncategorized" data-hash=\'4lavrjdps2t0\'/><label for="field_test_field3">Uncategorized</label></li></ul><p class="cmb2-metabox-description">This is a description</p>' ),
 			$this->capture_render( array(
 				$this->get_field_type_object( array(
 					'type' => 'taxonomy_multicheck',
@@ -875,7 +1148,7 @@ class Test_CMB2_Types extends Test_CMB2_Types_Base {
 			'taxonomy' => 'category',
 		) );
 		$this->assertHTMLstringsAreEqual(
-			'<ul class="cmb2-checkbox-list cmb2-list"><li><input type="checkbox" class="cmb2-option" name="field_test_field[]" id="field_test_field1" value="number_2" data-hash=\'4lavrjdps2t0\'/><label for="field_test_field1">number_2</label></li><li><input type="checkbox" class="cmb2-option" name="field_test_field[]" id="field_test_field2" value="test_category" checked="checked" data-hash=\'4lavrjdps2t0\'/><label for="field_test_field2">test_category</label></li><li><input type="checkbox" class="cmb2-option" name="field_test_field[]" id="field_test_field3" value="uncategorized" checked="checked" data-hash=\'4lavrjdps2t0\'/><label for="field_test_field3">Uncategorized</label></li></ul><p class="cmb2-metabox-description">This is a description</p>',
+			$this->taxonomy_markup( '<ul class="cmb2-checkbox-list cmb2-list"><li><input type="checkbox" class="cmb2-option" name="field_test_field[]" id="field_test_field1" value="number_2" data-hash=\'4lavrjdps2t0\'/><label for="field_test_field1">number_2</label></li><li><input type="checkbox" class="cmb2-option" name="field_test_field[]" id="field_test_field2" value="test_category" checked="checked" data-hash=\'4lavrjdps2t0\'/><label for="field_test_field2">test_category</label></li><li><input type="checkbox" class="cmb2-option" name="field_test_field[]" id="field_test_field3" value="uncategorized" checked="checked" data-hash=\'4lavrjdps2t0\'/><label for="field_test_field3">Uncategorized</label></li></ul><p class="cmb2-metabox-description">This is a description</p>' ),
 			$this->capture_render( array( $type, 'render' ) )
 		);
 
@@ -884,7 +1157,7 @@ class Test_CMB2_Types extends Test_CMB2_Types_Base {
 
 	public function test_taxonomy_multicheck_hierarchical_field() {
 		$this->assertHTMLstringsAreEqual(
-			'<ul class="cmb2-checkbox-list cmb2-list"><li><input type="checkbox" class="cmb2-option" name="field_test_field[]" id="field_test_field1" value="number_2" data-hash=\'4lavrjdps2t0\'/><label for="field_test_field1">number_2</label></li><li><input type="checkbox" class="cmb2-option" name="field_test_field[]" id="field_test_field2" value="test_category" checked="checked" data-hash=\'4lavrjdps2t0\'/><label for="field_test_field2">test_category</label></li><li><input type="checkbox" class="cmb2-option" name="field_test_field[]" id="field_test_field3" value="uncategorized" data-hash=\'4lavrjdps2t0\'/><label for="field_test_field3">Uncategorized</label></li></ul><p class="cmb2-metabox-description">This is a description</p>',
+			$this->taxonomy_markup( '<ul class="cmb2-checkbox-list cmb2-list"><li><input type="checkbox" class="cmb2-option" name="field_test_field[]" id="field_test_field1" value="number_2" data-hash=\'4lavrjdps2t0\'/><label for="field_test_field1">number_2</label></li><li><input type="checkbox" class="cmb2-option" name="field_test_field[]" id="field_test_field2" value="test_category" checked="checked" data-hash=\'4lavrjdps2t0\'/><label for="field_test_field2">test_category</label></li><li><input type="checkbox" class="cmb2-option" name="field_test_field[]" id="field_test_field3" value="uncategorized" data-hash=\'4lavrjdps2t0\'/><label for="field_test_field3">Uncategorized</label></li></ul><p class="cmb2-metabox-description">This is a description</p>' ),
 			$this->capture_render( array(
 				$this->get_field_type_object( array(
 					'type' => 'taxonomy_multicheck_hierarchical',
@@ -905,7 +1178,7 @@ class Test_CMB2_Types extends Test_CMB2_Types_Base {
 			'taxonomy' => 'category',
 		) );
 		$this->assertHTMLstringsAreEqual(
-			'<ul class="cmb2-checkbox-list cmb2-list"><li><input type="checkbox" class="cmb2-option" name="field_test_field[]" id="field_test_field1" value="number_2" data-hash=\'4lavrjdps2t0\'/><label for="field_test_field1">number_2</label></li><li><input type="checkbox" class="cmb2-option" name="field_test_field[]" id="field_test_field2" value="test_category" checked="checked" data-hash=\'4lavrjdps2t0\'/><label for="field_test_field2">test_category</label></li><li><input type="checkbox" class="cmb2-option" name="field_test_field[]" id="field_test_field3" value="test_category0" checked="checked" data-hash=\'4lavrjdps2t0\'/><label for="field_test_field3">test_category0</label></li><li class="cmb2-indented-hierarchy"><ul><li><input type="checkbox" class="cmb2-option" name="field_test_field[]" id="field_test_field4" value="test_category00" checked="checked" data-hash=\'4lavrjdps2t0\'/><label for="field_test_field4">test_category00</label></li><li class="cmb2-indented-hierarchy"><ul><li><input type="checkbox" class="cmb2-option" name="field_test_field[]" id="field_test_field5" value="test_category000" checked="checked" data-hash=\'4lavrjdps2t0\'/><label for="field_test_field5">test_category000</label></li></ul></li><li><input type="checkbox" class="cmb2-option" name="field_test_field[]" id="field_test_field6" value="test_category01" checked="checked" data-hash=\'4lavrjdps2t0\'/><label for="field_test_field6">test_category01</label></li><li class="cmb2-indented-hierarchy"><ul><li><input type="checkbox" class="cmb2-option" name="field_test_field[]" id="field_test_field7" value="test_category010" checked="checked" data-hash=\'4lavrjdps2t0\'/><label for="field_test_field7">test_category010</label></li></ul></li></ul></li><li><input type="checkbox" class="cmb2-option" name="field_test_field[]" id="field_test_field8" value="test_category1" checked="checked" data-hash=\'4lavrjdps2t0\'/><label for="field_test_field8">test_category1</label></li><li class="cmb2-indented-hierarchy"><ul><li><input type="checkbox" class="cmb2-option" name="field_test_field[]" id="field_test_field9" value="test_category10" checked="checked" data-hash=\'4lavrjdps2t0\'/><label for="field_test_field9">test_category10</label></li><li class="cmb2-indented-hierarchy"><ul><li><input type="checkbox" class="cmb2-option" name="field_test_field[]" id="field_test_field10" value="test_category100" checked="checked" data-hash=\'4lavrjdps2t0\'/><label for="field_test_field10">test_category100</label></li></ul></li><li><input type="checkbox" class="cmb2-option" name="field_test_field[]" id="field_test_field11" value="test_category11" checked="checked" data-hash=\'4lavrjdps2t0\'/><label for="field_test_field11">test_category11</label></li><li class="cmb2-indented-hierarchy"><ul><li><input type="checkbox" class="cmb2-option" name="field_test_field[]" id="field_test_field12" value="test_category110" checked="checked" data-hash=\'4lavrjdps2t0\'/><label for="field_test_field12">test_category110</label></li></ul></li></ul></li><li><input type="checkbox" class="cmb2-option" name="field_test_field[]" id="field_test_field13" value="test_category2" checked="checked" data-hash=\'4lavrjdps2t0\'/><label for="field_test_field13">test_category2</label></li><li class="cmb2-indented-hierarchy"><ul><li><input type="checkbox" class="cmb2-option" name="field_test_field[]" id="field_test_field14" value="test_category20" checked="checked" data-hash=\'4lavrjdps2t0\'/><label for="field_test_field14">test_category20</label></li><li class="cmb2-indented-hierarchy"><ul><li><input type="checkbox" class="cmb2-option" name="field_test_field[]" id="field_test_field15" value="test_category200" checked="checked" data-hash=\'4lavrjdps2t0\'/><label for="field_test_field15">test_category200</label></li></ul></li><li><input type="checkbox" class="cmb2-option" name="field_test_field[]" id="field_test_field16" value="test_category21" checked="checked" data-hash=\'4lavrjdps2t0\'/><label for="field_test_field16">test_category21</label></li><li class="cmb2-indented-hierarchy"><ul><li><input type="checkbox" class="cmb2-option" name="field_test_field[]" id="field_test_field17" value="test_category210" checked="checked" data-hash=\'4lavrjdps2t0\'/><label for="field_test_field17">test_category210</label></li></ul></li></ul></li><li><input type="checkbox" class="cmb2-option" name="field_test_field[]" id="field_test_field18" value="uncategorized" checked="checked" data-hash=\'4lavrjdps2t0\'/><label for="field_test_field18">Uncategorized</label></li></ul><p class="cmb2-metabox-description">This is a description</p>',
+			$this->taxonomy_markup( '<ul class="cmb2-checkbox-list cmb2-list"><li><input type="checkbox" class="cmb2-option" name="field_test_field[]" id="field_test_field1" value="number_2" data-hash=\'4lavrjdps2t0\'/><label for="field_test_field1">number_2</label></li><li><input type="checkbox" class="cmb2-option" name="field_test_field[]" id="field_test_field2" value="test_category" checked="checked" data-hash=\'4lavrjdps2t0\'/><label for="field_test_field2">test_category</label></li><li><input type="checkbox" class="cmb2-option" name="field_test_field[]" id="field_test_field3" value="test_category0" checked="checked" data-hash=\'4lavrjdps2t0\'/><label for="field_test_field3">test_category0</label></li><li class="cmb2-indented-hierarchy"><ul><li><input type="checkbox" class="cmb2-option" name="field_test_field[]" id="field_test_field4" value="test_category00" checked="checked" data-hash=\'4lavrjdps2t0\'/><label for="field_test_field4">test_category00</label></li><li class="cmb2-indented-hierarchy"><ul><li><input type="checkbox" class="cmb2-option" name="field_test_field[]" id="field_test_field5" value="test_category000" checked="checked" data-hash=\'4lavrjdps2t0\'/><label for="field_test_field5">test_category000</label></li></ul></li><li><input type="checkbox" class="cmb2-option" name="field_test_field[]" id="field_test_field6" value="test_category01" checked="checked" data-hash=\'4lavrjdps2t0\'/><label for="field_test_field6">test_category01</label></li><li class="cmb2-indented-hierarchy"><ul><li><input type="checkbox" class="cmb2-option" name="field_test_field[]" id="field_test_field7" value="test_category010" checked="checked" data-hash=\'4lavrjdps2t0\'/><label for="field_test_field7">test_category010</label></li></ul></li></ul></li><li><input type="checkbox" class="cmb2-option" name="field_test_field[]" id="field_test_field8" value="test_category1" checked="checked" data-hash=\'4lavrjdps2t0\'/><label for="field_test_field8">test_category1</label></li><li class="cmb2-indented-hierarchy"><ul><li><input type="checkbox" class="cmb2-option" name="field_test_field[]" id="field_test_field9" value="test_category10" checked="checked" data-hash=\'4lavrjdps2t0\'/><label for="field_test_field9">test_category10</label></li><li class="cmb2-indented-hierarchy"><ul><li><input type="checkbox" class="cmb2-option" name="field_test_field[]" id="field_test_field10" value="test_category100" checked="checked" data-hash=\'4lavrjdps2t0\'/><label for="field_test_field10">test_category100</label></li></ul></li><li><input type="checkbox" class="cmb2-option" name="field_test_field[]" id="field_test_field11" value="test_category11" checked="checked" data-hash=\'4lavrjdps2t0\'/><label for="field_test_field11">test_category11</label></li><li class="cmb2-indented-hierarchy"><ul><li><input type="checkbox" class="cmb2-option" name="field_test_field[]" id="field_test_field12" value="test_category110" checked="checked" data-hash=\'4lavrjdps2t0\'/><label for="field_test_field12">test_category110</label></li></ul></li></ul></li><li><input type="checkbox" class="cmb2-option" name="field_test_field[]" id="field_test_field13" value="test_category2" checked="checked" data-hash=\'4lavrjdps2t0\'/><label for="field_test_field13">test_category2</label></li><li class="cmb2-indented-hierarchy"><ul><li><input type="checkbox" class="cmb2-option" name="field_test_field[]" id="field_test_field14" value="test_category20" checked="checked" data-hash=\'4lavrjdps2t0\'/><label for="field_test_field14">test_category20</label></li><li class="cmb2-indented-hierarchy"><ul><li><input type="checkbox" class="cmb2-option" name="field_test_field[]" id="field_test_field15" value="test_category200" checked="checked" data-hash=\'4lavrjdps2t0\'/><label for="field_test_field15">test_category200</label></li></ul></li><li><input type="checkbox" class="cmb2-option" name="field_test_field[]" id="field_test_field16" value="test_category21" checked="checked" data-hash=\'4lavrjdps2t0\'/><label for="field_test_field16">test_category21</label></li><li class="cmb2-indented-hierarchy"><ul><li><input type="checkbox" class="cmb2-option" name="field_test_field[]" id="field_test_field17" value="test_category210" checked="checked" data-hash=\'4lavrjdps2t0\'/><label for="field_test_field17">test_category210</label></li></ul></li></ul></li><li><input type="checkbox" class="cmb2-option" name="field_test_field[]" id="field_test_field18" value="uncategorized" checked="checked" data-hash=\'4lavrjdps2t0\'/><label for="field_test_field18">Uncategorized</label></li></ul><p class="cmb2-metabox-description">This is a description</p>' ),
 			$this->capture_render( array( $type, 'render' ) )
 		);
 
@@ -914,7 +1187,7 @@ class Test_CMB2_Types extends Test_CMB2_Types_Base {
 
 	public function test_file_list_field() {
 		$this->assertHTMLstringsAreEqual(
-			'<input type="hidden" class="cmb2-upload-file cmb2-upload-list" name="field_test_field" id="field_test_field" value="" size="45" data-previewsize=\'[120,120]\' data-sizename=\'thumbnail\' data-queryargs=\'\' data-hash=\'4lavrjdps2t0\'/><input type="button" class="cmb2-upload-button button-secondary cmb2-upload-list" value="' . esc_attr__( 'Add or Upload Files', 'cmb2' ) . '" data-hash=\'4lavrjdps2t0\'/><p class="cmb2-metabox-description">This is a description</p><ul id="field_test_field-status" class="cmb2-media-status cmb-attach-list"></ul>',
+			'<input type="hidden" class="cmb2-upload-file cmb2-upload-list" name="field_test_field" id="field_test_field" value="" size="45" data-label=\'Use these files\' data-previewsize=\'[120,120]\' data-sizename=\'thumbnail\' data-queryargs=\'\' data-hash=\'4lavrjdps2t0\'/><input type="button" class="cmb2-upload-button button-secondary cmb2-upload-list" value="' . esc_attr__( 'Add or Upload Files', 'cmb2' ) . '" data-hash=\'4lavrjdps2t0\'/><p class="cmb2-metabox-description">This is a description</p><ul id="field_test_field-status" class="cmb2-media-status cmb-attach-list"></ul>',
 			$this->capture_render( array(
 				$this->get_field_type_object( array(
 					'type' => 'file_list',
@@ -947,7 +1220,7 @@ class Test_CMB2_Types extends Test_CMB2_Types_Base {
 			: 'thumbnail';
 
 		$this->assertHTMLstringsAreEqual(
-			sprintf( '<input type="hidden" class="cmb2-upload-file cmb2-upload-list" name="field_test_field" id="field_test_field" value="" size="45" data-previewsize=\'[50,50]\' data-sizename=\'' . $sizename . '\' data-queryargs=\'\' data-hash=\'4lavrjdps2t0\'/><input type="button" class="cmb2-upload-button button-secondary cmb2-upload-list" value="' . esc_attr__( 'Add or Upload Files', 'cmb2' ) . '" data-hash=\'4lavrjdps2t0\'/><p class="cmb2-metabox-description">This is a description</p><ul id="field_test_field-status" class="cmb2-media-status cmb-attach-list">%1$s%2$s</ul>',
+			sprintf( '<input type="hidden" class="cmb2-upload-file cmb2-upload-list" name="field_test_field" id="field_test_field" value="" size="45" data-label=\'Use these files\' data-previewsize=\'[50,50]\' data-sizename=\'' . $sizename . '\' data-queryargs=\'\' data-hash=\'4lavrjdps2t0\'/><input type="button" class="cmb2-upload-button button-secondary cmb2-upload-list" value="' . esc_attr__( 'Add or Upload Files', 'cmb2' ) . '" data-hash=\'4lavrjdps2t0\'/><p class="cmb2-metabox-description">This is a description</p><ul id="field_test_field-status" class="cmb2-media-status cmb-attach-list">%1$s%2$s</ul>',
 				$this->file_sprintf( array(
 					'file_name'     => $field_type->get_file_name_from_path( $attach_1_url ),
 					'attachment_id' => $this->attachment_id,
@@ -965,9 +1238,81 @@ class Test_CMB2_Types extends Test_CMB2_Types_Base {
 		delete_post_meta( $this->post_id, $this->text_type_field['id'] );
 	}
 
+	public function test_file_list_field_escapes_stored_values_in_attributes() {
+		update_post_meta( $this->post_id, $this->text_type_field['id'], array(
+			'1" data-breakout="1' => 'https://example.org/ignored.pdf',
+			2                     => 'javascript:alert(1)',
+			3                     => '"><img src=x onerror=alert(1)>',
+			0                     => 'https://example.org/ignored-zero.pdf',
+		) );
+
+		$output = $this->capture_render( array( $this->get_field_type_object( 'file_list' ), 'render' ) );
+
+		$this->assertStringNotContainsString( '"><img', $output );
+		$this->assertStringNotContainsString( 'id="filelist-1"', $output );
+		$this->assertStringNotContainsString( 'id="filelist-0"', $output );
+		$this->assertStringNotContainsString( 'id="filelist-2"', $output );
+		$this->assertStringContainsString( 'id="filelist-3"', $output );
+
+		delete_post_meta( $this->post_id, $this->text_type_field['id'] );
+	}
+
+	public function test_file_list_render_matches_saved_url_scheme() {
+		update_post_meta( $this->post_id, $this->text_type_field['id'], array(
+			2 => 'example.org/file.pdf',
+		) );
+
+		$output = $this->capture_render( array( $this->get_field_type_object( 'file_list' ), 'render' ) );
+
+		$this->assertStringContainsString( 'id="filelist-2" value="https://example.org/file.pdf"', $output );
+
+		delete_post_meta( $this->post_id, $this->text_type_field['id'] );
+	}
+
+	public function test_file_list_sanitization_enforces_attachment_url_map() {
+		$field = $this->get_field_object( array(
+			'type'      => 'file_list',
+			'protocols' => array( 'https' ),
+		) );
+		$value = array(
+			'1" data-breakout="1' => 'javascript:alert(1)',
+			2                     => 'https://example.org/my%20file.pdf?name=a%2Fb',
+			3                     => 'ftp://example.org/file.pdf',
+			4                     => array( 'unexpected' ),
+			0                     => 'https://example.org/ignored-zero.pdf',
+			'5x'                  => 'https://example.org/ignored-string.pdf',
+			-1                    => 'https://example.org/ignored-negative.pdf',
+		);
+		$sanitizer = new CMB2_Sanitize( $field, $value );
+
+		$this->assertSame( array(
+			2 => 'https://example.org/my%20file.pdf?name=a%2Fb',
+		), $sanitizer->default_sanitization() );
+	}
+
+	public function test_multicheck_sanitization_keeps_zero_value() {
+		$field = $this->get_field_object( array(
+			'type'    => 'multicheck',
+			'options' => array( 'Zero', 'One', 'Two' ),
+		) );
+
+		$sanitizer = new CMB2_Sanitize( $field, array( '0' ) );
+		$this->assertSame( array( '0' ), $sanitizer->default_sanitization() );
+
+		$sanitizer = new CMB2_Sanitize( $field, array( 0 ) );
+		$this->assertSame( array( 0 ), $sanitizer->default_sanitization() );
+
+		// Arrays with no real values should still be treated as empty.
+		$sanitizer = new CMB2_Sanitize( $field, array( '', null, false ) );
+		$this->assertSame( '', $sanitizer->default_sanitization() );
+
+		$sanitizer = new CMB2_Sanitize( $field, array() );
+		$this->assertSame( '', $sanitizer->default_sanitization() );
+	}
+
 	public function test_file_field() {
 		$this->assertHTMLstringsAreEqual(
-			'<input type="text" class="cmb2-upload-file regular-text" name="field_test_field" id="field_test_field" value="" size="45" data-previewsize=\'[199,199]\' data-sizename=\'medium\' data-queryargs=\'\' data-hash=\'4lavrjdps2t0\'/><input class="cmb2-upload-button button-secondary" type="button" value="' . esc_attr__( 'Add or Upload File', 'cmb2' ) . '" /><p class="cmb2-metabox-description">This is a description</p><input type="hidden" class="cmb2-upload-file-id" name="field_test_field_id" id="field_test_field_id" value=""/><div id="field_test_field-status" class="cmb2-media-status"></div>',
+			'<input type="text" class="cmb2-upload-file regular-text" name="field_test_field" id="field_test_field" value="" size="45" data-label=\'Use this file\' data-previewsize=\'[199,199]\' data-sizename=\'medium\' data-queryargs=\'\' data-hash=\'4lavrjdps2t0\'/><input class="cmb2-upload-button button-secondary" type="button" value="' . esc_attr__( 'Add or Upload File', 'cmb2' ) . '" /><p class="cmb2-metabox-description">This is a description</p><input type="hidden" class="cmb2-upload-file-id" name="field_test_field_id" id="field_test_field_id" value=""/><div id="field_test_field-status" class="cmb2-media-status"></div>',
 			$this->capture_render( array(
 				$this->get_field_type_object( array(
 					'type' => 'file',
@@ -991,7 +1336,7 @@ class Test_CMB2_Types extends Test_CMB2_Types_Base {
 		$file_name = $field_type->get_file_name_from_path( $file_url );
 
 		$this->assertHTMLstringsAreEqual(
-			sprintf( '<input type="text" class="cmb2-upload-file regular-text" name="field_test_field" id="field_test_field" value="%2$s" size="45" data-previewsize=\'[199,199]\' data-sizename=\'medium\' data-queryargs=\'\' data-hash=\'4lavrjdps2t0\'/><input class="cmb2-upload-button button-secondary" type="button" value="' . esc_attr__( 'Add or Upload File', 'cmb2' ) . '" /><p class="cmb2-metabox-description">This is a description</p><input type="hidden" class="cmb2-upload-file-id" name="field_test_field_id" id="field_test_field_id" value="%1$d"/><div id="field_test_field-status" class="cmb2-media-status"><div class="file-status cmb2-media-item"><span>' . esc_html__( 'File:', 'cmb2' ) . ' <strong>%3$s</strong></span>&nbsp;&nbsp; (<a href="%2$s" target="_blank" rel="external">' . esc_html__( 'Download','cmb2' ) . '</a> / <a href="#" class="cmb2-remove-file-button" rel="field_test_field">' . esc_html__( 'Remove', 'cmb2' ) . '</a>)</div></div>',
+			sprintf( '<input type="text" class="cmb2-upload-file regular-text" name="field_test_field" id="field_test_field" value="%2$s" size="45" data-label=\'Use this file\' data-previewsize=\'[199,199]\' data-sizename=\'medium\' data-queryargs=\'\' data-hash=\'4lavrjdps2t0\'/><input class="cmb2-upload-button button-secondary" type="button" value="' . esc_attr__( 'Add or Upload File', 'cmb2' ) . '" /><p class="cmb2-metabox-description">This is a description</p><input type="hidden" class="cmb2-upload-file-id" name="field_test_field_id" id="field_test_field_id" value="%1$d"/><div id="field_test_field-status" class="cmb2-media-status"><div class="file-status cmb2-media-item"><span>' . esc_html__( 'File:', 'cmb2' ) . ' <strong>%3$s</strong></span>&nbsp;&nbsp; (<a href="%2$s" target="_blank" rel="external">' . esc_html__( 'Download','cmb2' ) . '</a> / <a href="#" class="cmb2-remove-file-button" rel="field_test_field">' . esc_html__( 'Remove', 'cmb2' ) . '</a>)</div></div>',
 				$this->attachment_id,
 				$file_url,
 				$file_name
